@@ -29,8 +29,11 @@ const (
 )
 
 const (
-	// tokenTTL is how long access and refresh tokens are valid.
-	tokenTTL = 30 * time.Minute
+	// accessTokenTTL is how long an access token is valid.
+	accessTokenTTL = 30 * time.Minute
+	// refreshTokenTTL is how long a refresh token is valid: as long as the browser keeps its cookie, so that a session
+	// outlives its access token. Each refresh issues a new one.
+	refreshTokenTTL = refreshCookieMaxAge
 	// accessCookieMaxAge and refreshCookieMaxAge are how long browsers keep the cookies.
 	accessCookieMaxAge  = 30 * time.Minute
 	refreshCookieMaxAge = 48 * time.Hour
@@ -73,13 +76,14 @@ type refreshClaims struct {
 
 // signer signs and verifies the tokens of one kind (access or refresh), with HS256.
 type signer struct {
+	ttl      time.Duration
 	secret   []byte
 	issuer   string
 	audience string
 	parser   *jwt.Parser
 }
 
-func newSigner(secret, issuer, audience string) *signer {
+func newSigner(secret, issuer, audience string, ttl time.Duration) *signer {
 	options := []jwt.ParserOption{jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}), jwt.WithExpirationRequired()}
 	if issuer != "" {
 		options = append(options, jwt.WithIssuer(issuer))
@@ -89,7 +93,7 @@ func newSigner(secret, issuer, audience string) *signer {
 		options = append(options, jwt.WithAudience(audience))
 	}
 
-	return &signer{secret: []byte(secret), issuer: issuer, audience: audience, parser: jwt.NewParser(options...)}
+	return &signer{ttl: ttl, secret: []byte(secret), issuer: issuer, audience: audience, parser: jwt.NewParser(options...)}
 }
 
 // registered are the standard claims of a new token.
@@ -99,7 +103,7 @@ func (s *signer) registered(subject, id string, now time.Time) jwt.RegisteredCla
 		ID:        id,
 		Issuer:    s.issuer,
 		IssuedAt:  jwt.NewNumericDate(now),
-		ExpiresAt: jwt.NewNumericDate(now.Add(tokenTTL)),
+		ExpiresAt: jwt.NewNumericDate(now.Add(s.ttl)),
 	}
 
 	if s.audience != "" {
@@ -168,8 +172,8 @@ type Auth struct {
 func NewAuth(client redis.UniversalClient, config Config) *Auth {
 	return &Auth{
 		redis:   client,
-		access:  newSigner(config.AccessTokenSecret, config.JWTIssuer, config.JWTAudience),
-		refresh: newSigner(config.RefreshTokenSecret, config.JWTIssuer, config.JWTAudience),
+		access:  newSigner(config.AccessTokenSecret, config.JWTIssuer, config.JWTAudience, accessTokenTTL),
+		refresh: newSigner(config.RefreshTokenSecret, config.JWTIssuer, config.JWTAudience, refreshTokenTTL),
 		now:     time.Now,
 	}
 }

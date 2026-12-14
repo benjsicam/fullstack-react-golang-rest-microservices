@@ -238,9 +238,17 @@ func (g *Gateway) createPost(ctx context.Context, input *createPostInput) (*post
 		g.announce(ctx, response.GetPost())
 	}
 
+	// The post is saved by then: if its related records cannot be read, it is answered without them, not as a failure
+	// that the client would retry, creating it twice
 	post, err := g.expander.Post(ctx, response.GetPost(), input.Expand)
+	if err != nil {
+		g.logger.ErrorContext(ctx, "Failed to expand a new post", logging.Err(err))
 
-	return &postOutput{Body: post}, err
+		plain := toPost(response.GetPost(), nil)
+		post = &plain
+	}
+
+	return &postOutput{Body: post}, nil
 }
 
 func (g *Gateway) updatePost(ctx context.Context, input *updatePostInput) (*postOutput, error) {

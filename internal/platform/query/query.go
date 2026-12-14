@@ -9,6 +9,7 @@ package query
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"maps"
 	"slices"
 	"strconv"
@@ -114,7 +115,8 @@ func decode(raw string, target any) error {
 		return err
 	}
 
-	if decoder.More() {
+	// More is false before a stray closing bracket too: only the end of the input will do
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
 		return errors.New("trailing data")
 	}
 

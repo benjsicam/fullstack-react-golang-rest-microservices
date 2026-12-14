@@ -118,6 +118,7 @@ func TestTrustProxy(t *testing.T) {
 		"5":                       "203.0.113.9",
 		"10.0.0.0/8":              "198.51.100.7",
 		"10.0.0.0/8,198.51.100.7": "203.0.113.9",
+		"::ffff:10.0.0.0/104":     "198.51.100.7",
 	} {
 		trust, err := ParseTrustProxy(value)
 		require.NoError(t, err)
@@ -234,6 +235,10 @@ func TestExpiredToken(t *testing.T) {
 
 	_, err = g.auth.VerifyAccessToken(context.Background(), tokens.AccessToken)
 	require.ErrorIs(t, err, errInvalidToken)
+
+	// The refresh token outlives the access token: that is what it is for
+	_, err = g.auth.verifyRefreshToken(context.Background(), tokens.RefreshToken)
+	require.NoError(t, err)
 }
 
 func TestRateLimiter(t *testing.T) {

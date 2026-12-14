@@ -277,7 +277,11 @@ func withListParams(next http.Handler) http.Handler {
 		if values, ok := query["expand"]; ok && slices.ContainsFunc(values, func(v string) bool { return strings.Contains(v, ",") }) {
 			var split []string
 			for _, value := range values {
-				split = append(split, strings.Split(value, ",")...)
+				for item := range strings.SplitSeq(value, ",") {
+					if item != "" {
+						split = append(split, item)
+					}
+				}
 			}
 
 			query["expand"] = split
@@ -330,6 +334,11 @@ func ParseTrustProxy(value string) (TrustProxy, error) {
 			}
 
 			prefix = netip.PrefixFrom(addr.Unmap(), addr.Unmap().BitLen())
+		}
+
+		// Client addresses are unmapped before they are matched, so an IPv4-mapped prefix (::ffff:10.0.0.0/104) is too
+		if prefix.Addr().Is4In6() && prefix.Bits() >= 96 {
+			prefix = netip.PrefixFrom(prefix.Addr().Unmap(), prefix.Bits()-96)
 		}
 
 		trust.prefixes = append(trust.prefixes, prefix.Masked())

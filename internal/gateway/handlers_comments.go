@@ -212,9 +212,17 @@ func (g *Gateway) createComment(ctx context.Context, input *createCommentInput) 
 		g.logger.ErrorContext(ctx, "Failed to announce a new comment", logging.Err(err))
 	}
 
+	// The comment is saved by then: if its related records cannot be read, it is answered without them, not as a
+	// failure that the client would retry, posting it twice
 	comment, err := g.expander.Comment(ctx, response.GetComment(), input.Expand)
+	if err != nil {
+		g.logger.ErrorContext(ctx, "Failed to expand a new comment", logging.Err(err))
 
-	return &commentOutput{Body: comment}, err
+		plain := toComment(response.GetComment(), nil, nil)
+		comment = &plain
+	}
+
+	return &commentOutput{Body: comment}, nil
 }
 
 func (g *Gateway) updateComment(ctx context.Context, input *updateCommentInput) (*commentOutput, error) {

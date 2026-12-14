@@ -85,6 +85,8 @@ func TestWhereErrors(t *testing.T) {
 	for raw, message := range map[string]string{
 		"{":                                "The where argument is not valid JSON.",
 		"{} {}":                            "The where argument is not valid JSON.",
+		"{}}":                              "The where argument is not valid JSON.",
+		"{}]":                              "The where argument is not valid JSON.",
 		"[]":                               query.MsgInvalidWhere,
 		`{"password":"x"}`:                 query.MsgInvalidQuery,
 		`{"title":{"like":"x"}}`:           query.MsgInvalidQuery,
