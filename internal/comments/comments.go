@@ -4,6 +4,7 @@ package comments
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -39,11 +40,14 @@ func model(schema string) *query.Model {
 			"createdAt": {Column: "created_at", Type: query.DateTime},
 			"updatedAt": {Column: "updated_at", Type: query.DateTime},
 			"version":   {Column: "version", Type: query.Int},
+			// What the gateway keeps here of the post (see SetPostVisibility)
+			"postDraft":    {Column: "post_draft", Type: query.Bool},
+			"postAuthorId": {Column: "post_author", Type: query.UUID, Nullable: true},
 		},
 	}
 }
 
-var columns = []string{"id", "text", "author", "post", "created_at", "updated_at", "version"}
+var columns = []string{"id", "text", "author", "post", "created_at", "updated_at", "version", "post_draft", "post_author"}
 
 func scan(collectable pgx.CollectableRow) (*commentsv1.Comment, error) {
 	var (
@@ -52,9 +56,11 @@ func scan(collectable pgx.CollectableRow) (*commentsv1.Comment, error) {
 		author, post         uuid.NullUUID
 		createdAt, updatedAt time.Time
 		version              int32
+		postDraft            bool
+		postAuthor           uuid.NullUUID
 	)
 
-	if err := collectable.Scan(&id, &text, &author, &post, &createdAt, &updatedAt, &version); err != nil {
+	if err := collectable.Scan(&id, &text, &author, &post, &createdAt, &updatedAt, &version, &postDraft, &postAuthor); err != nil {
 		return nil, err
 	}
 
@@ -63,6 +69,11 @@ func scan(collectable pgx.CollectableRow) (*commentsv1.Comment, error) {
 		CreateTime: timestamppb.New(createdAt),
 		UpdateTime: timestamppb.New(updatedAt),
 		Version:    version,
+		PostDraft:  postDraft,
+	}
+
+	if postAuthor.Valid {
+		comment.PostAuthorId = postAuthor.UUID.String()
 	}
 
 	if text != nil {
@@ -176,11 +187,23 @@ func (s *Server) CreateComment(ctx context.Context, request *commentsv1.CreateCo
 		return nil, rpcerr.InvalidArgument(rpcerr.MsgInvalidData)
 	}
 
-	comment, err := s.table.Insert(ctx,
-		store.Value{Column: "text", Value: request.GetText()},
-		store.Value{Column: "author", Value: author},
-		store.Value{Column: "post", Value: post},
-	)
+	values := []store.Value{
+		{Column: "text", Value: request.GetText()},
+		{Column: "author", Value: author},
+		{Column: "post", Value: post},
+		{Column: "post_draft", Value: request.GetPostDraft()},
+	}
+
+	if request.GetPostAuthorId() != "" {
+		postAuthor, err := uuid.Parse(request.GetPostAuthorId())
+		if err != nil {
+			return nil, rpcerr.InvalidArgument(rpcerr.MsgInvalidData)
+		}
+
+		values = append(values, store.Value{Column: "post_author", Value: postAuthor})
+	}
+
+	comment, err := s.table.Insert(ctx, values...)
 	if err != nil {
 		return nil, err
 	}
@@ -228,4 +251,32 @@ func (s *Server) DeleteComments(ctx context.Context, request *commentsv1.DeleteC
 	}
 
 	return &commentsv1.DeleteCommentsResponse{Count: count}, nil
+}
+
+// SetPostVisibility records, on every comment of a post, whether the post is a draft and who wrote it.
+func (s *Server) SetPostVisibility(ctx context.Context, request *commentsv1.SetPostVisibilityRequest) (*commentsv1.SetPostVisibilityResponse, error) {
+	post, err := uuid.Parse(request.GetPostId())
+	if err != nil {
+		return nil, rpcerr.InvalidArgument(rpcerr.MsgInvalidData)
+	}
+
+	author, err := uuid.Parse(request.GetPostAuthorId())
+	if err != nil {
+		return nil, rpcerr.InvalidArgument(rpcerr.MsgInvalidData)
+	}
+
+	where, err := json.Marshal(map[string]string{"postId": post.String()})
+	if err != nil {
+		return nil, err
+	}
+
+	count, err := s.table.UpdateMany(ctx, string(where),
+		store.Value{Column: "post_draft", Value: request.GetPostDraft()},
+		store.Value{Column: "post_author", Value: author},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &commentsv1.SetPostVisibilityResponse{Count: count}, nil
 }

@@ -314,6 +314,40 @@ func TestGateway(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, anonymous.do(http.MethodGet, "/comments/"+commentID, nil).Status)
 	})
 
+	t.Run("comments of an unpublished post", func(t *testing.T) {
+		created := bob.do(http.MethodPost, "/comments", map[string]any{"text": "Hidden soon", "postId": postID})
+		require.Equal(t, http.StatusCreated, created.Status, created.Body)
+
+		commentID := created.Body["id"].(string)
+
+		require.Equal(t, http.StatusOK, alice.do(http.MethodPatch, "/posts/"+postID, map[string]any{"published": false}).Status)
+
+		// Only the post's author still reads them, as the post itself
+		for name, viewer := range map[string]*client{"anonymous": anonymous, "bob": bob} {
+			assert.Empty(t, viewer.do(http.MethodGet, "/posts/"+postID+"/comments", nil).Body["data"], name)
+			assert.Empty(t, viewer.do(http.MethodGet, "/comments?q=hidden", nil).Body["data"], name)
+			assert.Equal(t, float64(0), viewer.do(http.MethodGet, "/comments/count?q=hidden", nil).Body["count"], name)
+			assert.Equal(t, http.StatusNotFound, viewer.do(http.MethodGet, "/comments/"+commentID, nil).Status, name)
+		}
+
+		// Its comments too, even to their own author
+		assert.Empty(t, bob.do(http.MethodGet, "/users/"+bobID+"/comments?q=hidden", nil).Body["data"])
+		assert.Len(t, alice.do(http.MethodGet, "/users/"+bobID+"/comments?q=hidden", nil).Body["data"], 1)
+		assert.Len(t, alice.do(http.MethodGet, "/posts/"+postID+"/comments", nil).Body["data"], 1)
+		assert.Equal(t, http.StatusOK, alice.do(http.MethodGet, "/comments/"+commentID, nil).Status)
+
+		require.Equal(t, http.StatusOK, alice.do(http.MethodPatch, "/posts/"+postID, map[string]any{"published": true}).Status)
+
+		assert.Len(t, anonymous.do(http.MethodGet, "/posts/"+postID+"/comments", nil).Body["data"], 1)
+		assert.Equal(t, http.StatusOK, anonymous.do(http.MethodGet, "/comments/"+commentID, nil).Status)
+
+		// Someone else's attempt to unpublish changes nothing, the comments included
+		assert.Equal(t, http.StatusForbidden, bob.do(http.MethodPatch, "/posts/"+postID, map[string]any{"published": false}).Status)
+		assert.Len(t, anonymous.do(http.MethodGet, "/posts/"+postID+"/comments", nil).Body["data"], 1)
+
+		assert.Equal(t, http.StatusNoContent, bob.do(http.MethodDelete, "/comments/"+commentID, nil).Status)
+	})
+
 	t.Run("events", func(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()

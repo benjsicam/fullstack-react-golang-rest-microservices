@@ -10,6 +10,7 @@ import (
 
 	commentsv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/comments/v1"
 	postsv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/posts/v1"
+	usersv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/users/v1"
 	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
 )
 
@@ -75,9 +76,9 @@ func (g *Gateway) registerComments() {
 	tags := []string{"comments"}
 
 	register(g, huma.Operation{
-		OperationID: "getComments", Method: http.MethodGet, Path: "/comments", Tags: tags,
+		OperationID: "getComments", Method: http.MethodGet, Path: "/comments", Tags: tags, Security: optionallySignedIn,
 		Summary: "List comments", Description: "A page of comments, searched by text with q.",
-	}, []int{400}, func(ctx context.Context, input *CommentsParams) (*commentsPageOutput, error) {
+	}, []int{400, 401}, func(ctx context.Context, input *CommentsParams) (*commentsPageOutput, error) {
 		return g.findComments(ctx, input, nil)
 	})
 
@@ -87,14 +88,14 @@ func (g *Gateway) registerComments() {
 	}, []int{400, 401}, g.createComment)
 
 	register(g, huma.Operation{
-		OperationID: "getCommentCount", Method: http.MethodGet, Path: "/comments/count", Tags: tags,
+		OperationID: "getCommentCount", Method: http.MethodGet, Path: "/comments/count", Tags: tags, Security: optionallySignedIn,
 		Summary: "Count comments",
-	}, []int{400}, g.getCommentCount)
+	}, []int{400, 401}, g.getCommentCount)
 
 	register(g, huma.Operation{
-		OperationID: "getComment", Method: http.MethodGet, Path: "/comments/{id}", Tags: tags,
+		OperationID: "getComment", Method: http.MethodGet, Path: "/comments/{id}", Tags: tags, Security: optionallySignedIn,
 		Summary: "Get a comment",
-	}, []int{400, 404}, g.getComment)
+	}, []int{400, 401, 404}, g.getComment)
 
 	register(g, huma.Operation{
 		OperationID: "updateComment", Method: http.MethodPatch, Path: "/comments/{id}", Tags: tags, Security: signedIn,
@@ -107,9 +108,9 @@ func (g *Gateway) registerComments() {
 	}, []int{400, 401, 404}, g.deleteComment)
 
 	register(g, huma.Operation{
-		OperationID: "getPostComments", Method: http.MethodGet, Path: "/posts/{id}/comments", Tags: []string{"comments", "posts"},
+		OperationID: "getPostComments", Method: http.MethodGet, Path: "/posts/{id}/comments", Tags: []string{"comments", "posts"}, Security: optionallySignedIn,
 		Summary: "List a post's comments",
-	}, []int{400}, func(ctx context.Context, input *scopedCommentsInput) (*commentsPageOutput, error) {
+	}, []int{400, 401}, func(ctx context.Context, input *scopedCommentsInput) (*commentsPageOutput, error) {
 		return g.findComments(ctx, &input.CommentsParams, Where{"postId": input.ID})
 	})
 
@@ -128,6 +129,21 @@ func (g *Gateway) registerComments() {
 	})
 }
 
+// commentsVisibleTo is the filter of the comments someone may read: those of published posts, and those of their own
+// drafts.
+func commentsVisibleTo(viewer *usersv1.User) Where {
+	if viewer == nil {
+		return Where{"postDraft": false}
+	}
+
+	return Where{"OR": []any{Where{"postDraft": false}, Where{"postAuthorId": viewer.GetId()}}}
+}
+
+// isCommentVisibleTo is whether someone may read a comment: one on a draft is the draft's author's alone.
+func isCommentVisibleTo(comment *commentsv1.Comment, viewer *usersv1.User) bool {
+	return !comment.GetPostDraft() || (viewer != nil && comment.GetPostAuthorId() == viewer.GetId())
+}
+
 // findComments is a page of comments, with the request's search, filter, order and expand, within scope (such as a
 // post).
 func (g *Gateway) findComments(ctx context.Context, input *CommentsParams, scope Where) (*commentsPageOutput, error) {
@@ -141,7 +157,7 @@ func (g *Gateway) findComments(ctx context.Context, input *CommentsParams, scope
 		return nil, err
 	}
 
-	query, err := input.query(and(scope, search("text", input.Q), where), orderBy)
+	query, err := input.query(and(scope, commentsVisibleTo(requestUser(ctx)), search("text", input.Q), where), orderBy)
 	if err != nil {
 		return nil, err
 	}
@@ -170,7 +186,7 @@ func (g *Gateway) getCommentCount(ctx context.Context, input *commentCountInput)
 		return nil, err
 	}
 
-	response, err := g.clients.Comments.CountComments(ctx, &commentsv1.CountCommentsRequest{Where: and(search("text", input.Q), where)})
+	response, err := g.clients.Comments.CountComments(ctx, &commentsv1.CountCommentsRequest{Where: and(commentsVisibleTo(requestUser(ctx)), search("text", input.Q), where)})
 	if err != nil {
 		return nil, err
 	}
@@ -182,6 +198,10 @@ func (g *Gateway) getComment(ctx context.Context, input *commentInput) (*comment
 	response, err := g.clients.Comments.GetComment(ctx, &commentsv1.GetCommentRequest{Id: input.ID})
 	if err != nil {
 		return nil, err
+	}
+
+	if !isCommentVisibleTo(response.GetComment(), requestUser(ctx)) {
+		return nil, notFoundError()
 	}
 
 	comment, err := g.expander.Comment(ctx, response.GetComment(), input.Expand)
@@ -202,6 +222,7 @@ func (g *Gateway) createComment(ctx context.Context, input *createCommentInput) 
 
 	response, err := g.clients.Comments.CreateComment(ctx, &commentsv1.CreateCommentRequest{
 		Text: input.Body.Text, PostId: input.Body.PostID, AuthorId: requestUser(ctx).GetId(),
+		PostDraft: !post.GetPost().GetPublished(), PostAuthorId: post.GetPost().GetAuthorId(),
 	})
 	if err != nil {
 		return nil, err
@@ -278,7 +299,8 @@ func (g *Gateway) streamPostComments(ctx context.Context, input *postEventsInput
 			return nil, err
 		}
 
-		if record.GetPostId() != input.ID {
+		// The stream is open to everyone: a comment on a draft is its author's alone
+		if record.GetPostId() != input.ID || record.GetPostDraft() {
 			return nil, nil
 		}
 

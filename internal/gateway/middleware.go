@@ -378,9 +378,18 @@ func (t TrustProxy) ClientIP(r *http.Request) string {
 	if t.all || t.hops > 0 || len(t.prefixes) > 0 {
 		forwarded := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
 		for i := len(forwarded) - 1; i >= 0; i-- {
-			if address := strings.TrimSpace(forwarded[i]); address != "" {
-				addresses = append(addresses, address)
+			address := strings.TrimSpace(forwarded[i])
+			if address == "" {
+				continue
 			}
+
+			// What is not an address is not to be believed, nor anything further down the chain it came with: the
+			// client is then the hop that sent it
+			if _, err := netip.ParseAddr(address); err != nil {
+				break
+			}
+
+			addresses = append(addresses, address)
 		}
 	}
 

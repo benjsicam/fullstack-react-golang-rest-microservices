@@ -8,6 +8,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
+	commentsv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/comments/v1"
 	postsv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/posts/v1"
 	usersv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/users/v1"
 	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
@@ -283,6 +284,21 @@ func (g *Gateway) updatePost(ctx context.Context, input *updatePostInput) (*post
 		wasDraft = count.GetCount() > 0
 	}
 
+	// A post unpublished takes its comments with it, before it changes: if the comments cannot be hidden, the post
+	// stays published. Only for its author, whom UpdatePost lets change it.
+	if input.Body.Published != nil && !*input.Body.Published {
+		current, err := g.clients.Posts.GetPost(ctx, &postsv1.GetPostRequest{Id: input.ID})
+		if err != nil {
+			return nil, err
+		}
+
+		if current.GetPost().GetAuthorId() == requestUser(ctx).GetId() {
+			if err := g.setCommentsVisibility(ctx, input.ID, true, current.GetPost().GetAuthorId()); err != nil {
+				return nil, err
+			}
+		}
+	}
+
 	var record *postsv1.Post
 
 	if len(fields) == 0 {
@@ -308,13 +324,36 @@ func (g *Gateway) updatePost(ctx context.Context, input *updatePostInput) (*post
 		record = response.GetPost()
 	}
 
+	// And a post published brings its comments back, once it is. Answered as an error if they stay hidden, so that the
+	// client retries (the update is idempotent).
+	if input.Body.Published != nil && record.GetPublished() {
+		if err := g.setCommentsVisibility(ctx, record.GetId(), false, record.GetAuthorId()); err != nil {
+			return nil, err
+		}
+	}
+
 	if wasDraft && record.GetPublished() {
 		g.announce(ctx, record)
 	}
 
+	// The post is saved by then: if its related records cannot be read, it is answered without them
 	post, err := g.expander.Post(ctx, record, input.Expand)
+	if err != nil {
+		g.logger.ErrorContext(ctx, "Failed to expand an updated post", logging.Err(err))
 
-	return &postOutput{Body: post}, err
+		plain := toPost(record, nil)
+		post = &plain
+	}
+
+	return &postOutput{Body: post}, nil
+}
+
+// setCommentsVisibility records on the comments of a post whether it is a draft, and its author: the comments of a
+// draft are its author's alone to read, as the draft is.
+func (g *Gateway) setCommentsVisibility(ctx context.Context, postID string, draft bool, authorID string) error {
+	_, err := g.clients.Comments.SetPostVisibility(ctx, &commentsv1.SetPostVisibilityRequest{PostId: postID, PostDraft: draft, PostAuthorId: authorID})
+
+	return err
 }
 
 func (g *Gateway) deletePost(ctx context.Context, input *IDParam) (*struct{}, error) {

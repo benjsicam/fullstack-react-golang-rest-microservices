@@ -19,6 +19,9 @@ service CommentService {
   rpc UpdateComment(UpdateCommentRequest) returns (UpdateCommentResponse);
   // Deletes the comments a filter (required) matches.
   rpc DeleteComments(DeleteCommentsRequest) returns (DeleteCommentsResponse);
+  // Records whether the comments' post is a draft (unpublished), and who wrote it, on every comment of the post: the
+  // comments of a draft are its author's alone to read, as the draft is (filter on postDraft and postAuthorId).
+  rpc SetPostVisibility(SetPostVisibilityRequest) returns (SetPostVisibilityResponse);
 }
 
 message Comment {
@@ -29,6 +32,11 @@ message Comment {
   google.protobuf.Timestamp create_time = 5;
   google.protobuf.Timestamp update_time = 6;
   int32 version = 7;
+  // Whether the post is a draft (unpublished), as posts-svc last said (see SetPostVisibility). The comments of a draft
+  // are its author's alone to read. False by default, so that a comment from before the field existed stays visible.
+  bool post_draft = 8;
+  // The post's author: a user of users-svc.
+  string post_author_id = 9;
 }
 
 message CommentEdge {
@@ -74,6 +82,9 @@ message CreateCommentRequest {
   string text = 1;
   string author_id = 2;
   string post_id = 3;
+  // The post as the caller found it: whether it is a draft, and its author.
+  bool post_draft = 4;
+  string post_author_id = 5;
 }
 
 message CreateCommentResponse {
@@ -97,5 +108,16 @@ message DeleteCommentsRequest {
 }
 
 message DeleteCommentsResponse {
+  int32 count = 1;
+}
+
+message SetPostVisibilityRequest {
+  string post_id = 1;
+  bool post_draft = 2;
+  string post_author_id = 3;
+}
+
+message SetPostVisibilityResponse {
+  // How many comments the post has.
   int32 count = 1;
 }

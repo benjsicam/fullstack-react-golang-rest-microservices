@@ -127,6 +127,15 @@ func TestTrustProxy(t *testing.T) {
 
 	_, err := ParseTrustProxy("not-an-address")
 	require.Error(t, err)
+
+	// A forwarded entry that is not an address ends the walk at the hop that sent it
+	malformed := httptest.NewRequest(http.MethodGet, "/", nil)
+	malformed.RemoteAddr = "10.0.0.2:1234"
+	malformed.Header.Set("X-Forwarded-For", "203.0.113.9, not-an-address")
+
+	trust, err := ParseTrustProxy("10.0.0.0/8")
+	require.NoError(t, err)
+	assert.Equal(t, "10.0.0.2", trust.ClientIP(malformed))
 }
 
 func TestCSRF(t *testing.T) {

@@ -17,6 +17,7 @@ import (
 	commonv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/common/v1"
 	"github.com/benjsicam/react-golang-rest-microservices/internal/comments"
 	"github.com/benjsicam/react-golang-rest-microservices/internal/comments/migrations"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/store"
 	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/testenv"
 )
 
@@ -74,4 +75,68 @@ func TestComments(t *testing.T) {
 	batch, err := client.BatchGetComments(ctx, &commentsv1.BatchGetCommentsRequest{Ids: []string{first.GetId()}})
 	require.NoError(t, err)
 	assert.Empty(t, batch.GetComments())
+}
+
+func TestPostVisibility(t *testing.T) {
+	database := testenv.Database(t, migrations.FS)
+	conn := testenv.Serve(t, func(server *grpc.Server) {
+		commentsv1.RegisterCommentServiceServer(server, comments.NewServer(database))
+	})
+	client := commentsv1.NewCommentServiceClient(conn)
+	ctx := context.Background()
+
+	// Batches of 2, so that the 5 comments take 3
+	batchSize := store.DeleteBatchSize
+	store.DeleteBatchSize = 2
+
+	t.Cleanup(func() { store.DeleteBatchSize = batchSize })
+
+	var ids []string
+
+	for range 5 {
+		response, err := client.CreateComment(ctx, &commentsv1.CreateCommentRequest{Text: "Hi", AuthorId: bob, PostId: post, PostAuthorId: alice})
+		require.NoError(t, err)
+		assert.False(t, response.GetComment().GetPostDraft())
+		assert.Equal(t, alice, response.GetComment().GetPostAuthorId())
+
+		ids = append(ids, response.GetComment().GetId())
+	}
+
+	elsewhere, err := client.CreateComment(ctx, &commentsv1.CreateCommentRequest{Text: "Hi", AuthorId: bob, PostId: other, PostDraft: true, PostAuthorId: bob})
+	require.NoError(t, err)
+	assert.True(t, elsewhere.GetComment().GetPostDraft())
+
+	// Cached now: SetPostVisibility must uncache it
+	_, err = client.GetComment(ctx, &commentsv1.GetCommentRequest{Id: ids[0]})
+	require.NoError(t, err)
+
+	visible := func(viewer string) int32 {
+		where := `{"OR":[{"postDraft":false},{"postAuthorId":"` + viewer + `"}]}`
+		count, err := client.CountComments(ctx, &commentsv1.CountCommentsRequest{Where: where})
+		require.NoError(t, err)
+
+		return count.GetCount()
+	}
+
+	assert.EqualValues(t, 5, visible(alice))
+	assert.EqualValues(t, 6, visible(bob))
+
+	set, err := client.SetPostVisibility(ctx, &commentsv1.SetPostVisibilityRequest{PostId: post, PostDraft: true, PostAuthorId: alice})
+	require.NoError(t, err)
+	assert.EqualValues(t, 5, set.GetCount())
+
+	cached, err := client.GetComment(ctx, &commentsv1.GetCommentRequest{Id: ids[0]})
+	require.NoError(t, err)
+	assert.True(t, cached.GetComment().GetPostDraft())
+	assert.EqualValues(t, 0, cached.GetComment().GetVersion(), "not a change of the comment")
+
+	assert.EqualValues(t, 5, visible(alice))
+	assert.EqualValues(t, 1, visible(bob))
+
+	_, err = client.SetPostVisibility(ctx, &commentsv1.SetPostVisibilityRequest{PostId: post, PostDraft: false, PostAuthorId: alice})
+	require.NoError(t, err)
+	assert.EqualValues(t, 6, visible(bob))
+
+	_, err = client.SetPostVisibility(ctx, &commentsv1.SetPostVisibilityRequest{PostId: "nope", PostAuthorId: alice})
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }
