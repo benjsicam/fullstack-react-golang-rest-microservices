@@ -9,6 +9,7 @@ package query
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -356,16 +357,26 @@ func filter(field Field, value any, args *Args, depth int) (string, error) {
 		case "contains", "startsWith", "endsWith":
 			clause, err = like(field, operator, operand, args, insensitive)
 		case "not":
-			if nested, ok := operand.(map[string]any); ok {
+			switch nested, ok := operand.(map[string]any); {
+			case ok:
+				// The mode of the filter holds inside its not, unless the not sets its own
+				if _, set := nested["mode"]; insensitive && !set {
+					nested = maps.Clone(nested)
+					nested["mode"] = "insensitive"
+				}
+
 				clause, err = filter(field, nested, args, depth+1)
 				clause = "NOT (" + clause + ")"
-			} else if operand == nil {
+			case operand == nil:
 				clause = col(field) + " IS NOT NULL"
-			} else {
+			default:
 				var param string
 
 				if param, err = parameter(field, operand, args); err == nil {
 					clause = col(field) + " <> " + param
+					if insensitive {
+						clause = "lower(" + col(field) + ") <> lower(" + param + ")"
+					}
 				}
 			}
 		}

@@ -40,6 +40,8 @@ const forgetOtherQueries = (queryClient: QueryClient): void => {
 
 /** Shows the user as signed out, once they log out or the gateway says their session has ended. */
 export const endSession = (queryClient: QueryClient): void => {
+  // A session check sent before the logout would answer with the user who just left, and sign them back in
+  void queryClient.cancelQueries({ queryKey: SESSION_QUERY_KEY })
   queryClient.setQueryData(SESSION_QUERY_KEY, null)
   forgetOtherQueries(queryClient)
 }

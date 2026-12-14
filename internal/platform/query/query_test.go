@@ -60,6 +60,8 @@ func TestWhere(t *testing.T) {
 		{"not value", `{"title":{"not":"x"}}`, `t."title" <> $1::text`, []any{"x"}},
 		{"not null", `{"authorId":{"not":null}}`, `t."author" IS NOT NULL`, nil},
 		{"not filter", `{"title":{"not":{"contains":"x"}}}`, `NOT (t."title" LIKE $1::text)`, []any{"%x%"}},
+		{"not value insensitive", `{"title":{"not":"x","mode":"insensitive"}}`, `lower(t."title") <> lower($1::text)`, []any{"x"}},
+		{"not filter insensitive", `{"title":{"not":{"contains":"x"},"mode":"insensitive"}}`, `NOT (t."title" ILIKE $1::text)`, []any{"%x%"}},
 		{"and", `{"AND":[{"published":true},{"authorId":"` + id + `"}]}`, `((t."published" = $1::boolean) AND (t."author" = $2::uuid))`, []any{true, uuid.MustParse(id)}},
 		{"and object", `{"AND":{"published":true}}`, `((t."published" = $1::boolean))`, []any{true}},
 		{"or", `{"OR":[{"published":true},{"authorId":"` + id + `"}]}`, `((t."published" = $1::boolean) OR (t."author" = $2::uuid))`, []any{true, uuid.MustParse(id)}},

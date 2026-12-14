@@ -3,6 +3,7 @@ package query
 import (
 	"encoding/base64"
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -196,9 +197,8 @@ func Paginate[T any](statement PageStatement, rows []T, id func(T) string) ([]T,
 	info := PageInfo{}
 
 	if statement.Backward {
-		for i, j := 0, len(rows)-1; i < j; i, j = i+1, j-1 {
-			rows[i], rows[j] = rows[j], rows[i]
-		}
+		rows = slices.Clone(rows)
+		slices.Reverse(rows)
 
 		info.HasNextPage = true
 		info.HasPreviousPage = more

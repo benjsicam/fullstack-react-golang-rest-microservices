@@ -245,6 +245,10 @@ func (t *Table[T]) Update(ctx context.Context, id string, values ...Value) (T, e
 		}
 
 		record, err = pgx.CollectOneRow(rows, t.Scan)
+		// Deleted since it was looked up
+		if errors.Is(err, pgx.ErrNoRows) {
+			return rpcerr.NotFound()
+		}
 
 		return err
 	})
@@ -271,18 +275,18 @@ func (t *Table[T]) DeleteMany(ctx context.Context, where string) (int32, error) 
 
 		condition, err := t.Model.Condition(parsed, args)
 		if err != nil {
-			return 0, err
+			return int32(deleted), err
 		}
 
 		rows, err := t.DB.Query(ctx, "SELECT "+query.Alias+".id::text FROM "+t.Model.Table+" AS "+query.Alias+" WHERE "+condition+
 			" ORDER BY "+query.Alias+".id LIMIT "+args.Add(DeleteBatchSize), args.Values()...)
 		if err != nil {
-			return 0, err
+			return int32(deleted), err
 		}
 
 		batch, err := pgx.CollectRows(rows, pgx.RowTo[string])
 		if err != nil {
-			return 0, err
+			return int32(deleted), err
 		}
 
 		if len(batch) == 0 {
@@ -294,7 +298,7 @@ func (t *Table[T]) DeleteMany(ctx context.Context, where string) (int32, error) 
 
 		condition, err = t.Model.Condition(parsed, deleteArgs)
 		if err != nil {
-			return 0, err
+			return int32(deleted), err
 		}
 
 		sql := "DELETE FROM " + t.Model.Table + " AS " + query.Alias + " WHERE " + condition + " AND " + query.Alias + ".id = ANY(" + deleteArgs.Add(batch) + "::uuid[])"
@@ -306,7 +310,7 @@ func (t *Table[T]) DeleteMany(ctx context.Context, where string) (int32, error) 
 			return err
 		})
 		if err != nil {
-			return 0, err
+			return int32(deleted), err
 		}
 
 		if len(batch) < DeleteBatchSize {

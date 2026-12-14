@@ -10,6 +10,7 @@ import (
 
 	postsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/posts/v1"
 	usersv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/users/v1"
+	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
 )
 
 // CreatePostInput is a new post.
@@ -80,6 +81,14 @@ func visibleTo(viewer *usersv1.User) Where {
 // isVisibleTo is whether someone may read a post: a draft is its author's alone.
 func isVisibleTo(post *postsv1.Post, viewer *usersv1.User) bool {
 	return post.GetPublished() || (viewer != nil && post.GetAuthorId() == viewer.GetId())
+}
+
+// announce sends a newly published post to the stream of new posts. The post is saved by then, so a failure is
+// logged rather than returned: the client would otherwise retry, and create the post twice.
+func (g *Gateway) announce(ctx context.Context, post *postsv1.Post) {
+	if err := g.bus.Publish(ctx, TopicPostAdded, post); err != nil {
+		g.logger.ErrorContext(ctx, "Failed to announce a new post", logging.Err(err))
+	}
 }
 
 func (g *Gateway) registerPosts() {
@@ -226,9 +235,7 @@ func (g *Gateway) createPost(ctx context.Context, input *createPostInput) (*post
 
 	// The stream of new posts is open to everyone, so a draft must never reach it
 	if response.GetPost().GetPublished() {
-		if err := g.bus.Publish(ctx, TopicPostAdded, response.GetPost()); err != nil {
-			return nil, err
-		}
+		g.announce(ctx, response.GetPost())
 	}
 
 	post, err := g.expander.Post(ctx, response.GetPost(), input.Expand)
@@ -294,9 +301,7 @@ func (g *Gateway) updatePost(ctx context.Context, input *updatePostInput) (*post
 	}
 
 	if wasDraft && record.GetPublished() {
-		if err := g.bus.Publish(ctx, TopicPostAdded, record); err != nil {
-			return nil, err
-		}
+		g.announce(ctx, record)
 	}
 
 	post, err := g.expander.Post(ctx, record, input.Expand)
