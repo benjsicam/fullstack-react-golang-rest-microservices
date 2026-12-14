@@ -55,6 +55,16 @@ func TestPosts(t *testing.T) {
 		count, err := client.CountPosts(ctx, &postsv1.CountPostsRequest{Where: `{"title":{"contains":"GO","mode":"insensitive"}}`})
 		require.NoError(t, err)
 		assert.EqualValues(t, 1, count.GetCount())
+
+		for where, want := range map[string]int32{
+			`{"title":{"in":["GO GENERICS","bob's POST"],"mode":"insensitive"}}`: 2,
+			`{"title":{"notIn":["go generics"],"mode":"insensitive"}}`:           2,
+			`{"title":{"in":["GO GENERICS"]}}`:                                   0,
+		} {
+			count, err := client.CountPosts(ctx, &postsv1.CountPostsRequest{Where: where})
+			require.NoError(t, err, where)
+			assert.Equal(t, want, count.GetCount(), where)
+		}
 	})
 
 	t.Run("only the author may update", func(t *testing.T) {

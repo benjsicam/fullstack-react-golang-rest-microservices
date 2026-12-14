@@ -349,12 +349,15 @@ func filter(field Field, value any, args *Args, depth int) (string, error) {
 		case "equals":
 			clause, err = equals(field, operand, args, insensitive)
 		case "in", "notIn":
-			clause, err = in(field, operand, args, operator == "notIn")
+			clause, err = in(field, operand, args, operator == "notIn", insensitive)
 		case "lt", "lte", "gt", "gte":
 			var param string
 
 			if param, err = parameter(field, operand, args); err == nil {
 				clause = col(field) + " " + comparisons[operator] + " " + param
+				if insensitive {
+					clause = "lower(" + col(field) + ") " + comparisons[operator] + " lower(" + param + ")"
+				}
 			}
 		case "contains", "startsWith", "endsWith":
 			clause, err = like(field, operator, operand, args, insensitive)
@@ -410,7 +413,7 @@ func equals(field Field, value any, args *Args, insensitive bool) (string, error
 	return col(field) + " = " + param, nil
 }
 
-func in(field Field, value any, args *Args, negate bool) (string, error) {
+func in(field Field, value any, args *Args, negate, insensitive bool) (string, error) {
 	list, ok := value.([]any)
 	if !ok {
 		return "", invalid(MsgInvalidQuery)
@@ -428,12 +431,19 @@ func in(field Field, value any, args *Args, negate bool) (string, error) {
 	}
 
 	param := args.Add(values) + "::" + field.Type.sqlType() + "[]"
+	column := col(field)
 
-	if negate {
-		return col(field) + " <> ALL(" + param + ")", nil
+	// mode is for String fields only: the column and each value in lower case
+	if insensitive {
+		column = "lower(" + column + ")"
+		param = "ARRAY(SELECT lower(value) FROM unnest(" + param + ") AS value)"
 	}
 
-	return col(field) + " = ANY(" + param + ")", nil
+	if negate {
+		return column + " <> ALL(" + param + ")", nil
+	}
+
+	return column + " = ANY(" + param + ")", nil
 }
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)

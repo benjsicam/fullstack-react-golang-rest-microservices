@@ -255,11 +255,12 @@ func (g *Gateway) refresh(ctx context.Context, _ *struct{}) (*userOutput, error)
 
 // logout revokes the session of the refresh token, so that a copy of it cannot be used, and clears the cookies.
 func (g *Gateway) logout(ctx context.Context, _ *struct{}) (*struct{}, error) {
+	// The cookies go whatever happens: the user asked to be logged out of this browser
+	clearAuthCookies(exchangeOf(ctx).writer, g.config.Environment.IsProduction())
+
 	if err := g.auth.EndSession(ctx, exchangeOf(ctx).cookie(RefreshTokenCookie)); err != nil {
 		return nil, err
 	}
-
-	clearAuthCookies(exchangeOf(ctx).writer, g.config.Environment.IsProduction())
 
 	return &struct{}{}, nil
 }
