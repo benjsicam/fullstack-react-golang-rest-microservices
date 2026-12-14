@@ -286,13 +286,19 @@ func (g *Gateway) updatePost(ctx context.Context, input *updatePostInput) (*post
 
 	// A post unpublished takes its comments with it, before it changes: if the comments cannot be hidden, the post
 	// stays published. Only for its author, whom UpdatePost lets change it.
-	if input.Body.Published != nil && !*input.Body.Published {
+	unpublishing := input.Body.Published != nil && !*input.Body.Published
+	wasPublished := false
+
+	if unpublishing {
 		current, err := g.clients.Posts.GetPost(ctx, &postsv1.GetPostRequest{Id: input.ID})
 		if err != nil {
 			return nil, err
 		}
 
-		if current.GetPost().GetAuthorId() == requestUser(ctx).GetId() {
+		if current.GetPost().GetAuthorId() != requestUser(ctx).GetId() {
+			unpublishing = false
+		} else {
+			wasPublished = current.GetPost().GetPublished()
 			if err := g.setCommentsVisibility(ctx, input.ID, true, current.GetPost().GetAuthorId()); err != nil {
 				return nil, err
 			}
@@ -318,10 +324,31 @@ func (g *Gateway) updatePost(ctx context.Context, input *updatePostInput) (*post
 			Post: data, UpdateMask: &fieldmaskpb.FieldMask{Paths: fields}, ActorId: requestUser(ctx).GetId(),
 		})
 		if err != nil {
+			// The post stays as it was: so do its comments, if it was published
+			if unpublishing && wasPublished {
+				if restoreErr := g.setCommentsVisibility(context.WithoutCancel(ctx), input.ID, false, requestUser(ctx).GetId()); restoreErr != nil {
+					g.logger.ErrorContext(ctx, "Failed to show the comments of a post again", logging.Err(restoreErr))
+				}
+			}
+
 			return nil, err
 		}
 
 		record = response.GetPost()
+	}
+
+	// Again once the post is a draft: a comment created while it was changing, by someone who found it published, is
+	// hidden too (createComment checks once more after it creates one)
+	if unpublishing && !record.GetPublished() {
+		if err := g.setCommentsVisibility(ctx, record.GetId(), true, record.GetAuthorId()); err != nil {
+			return nil, err
+		}
+	}
+
+	// Announced first, since the announcement is decided by the post having been a draft, which a retry would no
+	// longer find
+	if wasDraft && record.GetPublished() {
+		g.announce(ctx, record)
 	}
 
 	// And a post published brings its comments back, once it is. Answered as an error if they stay hidden, so that the
@@ -330,10 +357,6 @@ func (g *Gateway) updatePost(ctx context.Context, input *updatePostInput) (*post
 		if err := g.setCommentsVisibility(ctx, record.GetId(), false, record.GetAuthorId()); err != nil {
 			return nil, err
 		}
-	}
-
-	if wasDraft && record.GetPublished() {
-		g.announce(ctx, record)
 	}
 
 	// The post is saved by then: if its related records cannot be read, it is answered without them

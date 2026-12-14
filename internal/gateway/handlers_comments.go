@@ -144,6 +144,27 @@ func isCommentVisibleTo(comment *commentsv1.Comment, viewer *usersv1.User) bool 
 	return !comment.GetPostDraft() || (viewer != nil && comment.GetPostAuthorId() == viewer.GetId())
 }
 
+// recheckCommentVisibility hides a new comment, with the other comments of its post, if the post is a draft by now:
+// one unpublished between createComment's look at it and the comment's creation hid its comments before this one
+// existed. Logged if it fails.
+func (g *Gateway) recheckCommentVisibility(ctx context.Context, comment *commentsv1.Comment) {
+	if comment.GetPostDraft() {
+		return
+	}
+
+	post, err := g.clients.Posts.GetPost(ctx, &postsv1.GetPostRequest{Id: comment.GetPostId()})
+	if err == nil && !post.GetPost().GetPublished() {
+		err = g.setCommentsVisibility(ctx, comment.GetPostId(), true, post.GetPost().GetAuthorId())
+		if err == nil {
+			comment.PostDraft = true
+		}
+	}
+
+	if err != nil && !isNotFound(err) {
+		g.logger.ErrorContext(ctx, "Failed to check the visibility of a new comment", logging.Err(err))
+	}
+}
+
 // findComments is a page of comments, with the request's search, filter, order and expand, within scope (such as a
 // post).
 func (g *Gateway) findComments(ctx context.Context, input *CommentsParams, scope Where) (*commentsPageOutput, error) {
@@ -227,6 +248,9 @@ func (g *Gateway) createComment(ctx context.Context, input *createCommentInput) 
 	if err != nil {
 		return nil, err
 	}
+
+	// The post may have been unpublished meanwhile, after its comments were hidden but before this one was created
+	g.recheckCommentVisibility(ctx, response.GetComment())
 
 	// The comment is saved by then: a failure to announce it is logged, so that a retry does not post it twice
 	if err := g.bus.Publish(ctx, TopicCommentAdded, response.GetComment()); err != nil {

@@ -324,14 +324,22 @@ func TestGateway(t *testing.T) {
 
 		// Only the post's author still reads them, as the post itself
 		for name, viewer := range map[string]*client{"anonymous": anonymous, "bob": bob} {
-			assert.Empty(t, viewer.do(http.MethodGet, "/posts/"+postID+"/comments", nil).Body["data"], name)
-			assert.Empty(t, viewer.do(http.MethodGet, "/comments?q=hidden", nil).Body["data"], name)
-			assert.Equal(t, float64(0), viewer.do(http.MethodGet, "/comments/count?q=hidden", nil).Body["count"], name)
+			for _, path := range []string{"/posts/" + postID + "/comments", "/comments?q=hidden"} {
+				page := viewer.do(http.MethodGet, path, nil)
+				require.Equal(t, http.StatusOK, page.Status, name, path)
+				assert.Empty(t, page.Body["data"], name, path)
+			}
+
+			count := viewer.do(http.MethodGet, "/comments/count?q=hidden", nil)
+			require.Equal(t, http.StatusOK, count.Status, name)
+			assert.Equal(t, float64(0), count.Body["count"], name)
 			assert.Equal(t, http.StatusNotFound, viewer.do(http.MethodGet, "/comments/"+commentID, nil).Status, name)
 		}
 
 		// Its comments too, even to their own author
-		assert.Empty(t, bob.do(http.MethodGet, "/users/"+bobID+"/comments?q=hidden", nil).Body["data"])
+		own := bob.do(http.MethodGet, "/users/"+bobID+"/comments?q=hidden", nil)
+		require.Equal(t, http.StatusOK, own.Status)
+		assert.Empty(t, own.Body["data"])
 		assert.Len(t, alice.do(http.MethodGet, "/users/"+bobID+"/comments?q=hidden", nil).Body["data"], 1)
 		assert.Len(t, alice.do(http.MethodGet, "/posts/"+postID+"/comments", nil).Body["data"], 1)
 		assert.Equal(t, http.StatusOK, alice.do(http.MethodGet, "/comments/"+commentID, nil).Status)

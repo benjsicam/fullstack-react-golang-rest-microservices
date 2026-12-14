@@ -375,8 +375,15 @@ func (t *Table[T]) UpdateMany(ctx context.Context, where string, values ...Value
 			assignments[i] = pgx.Identifier{value.Column}.Sanitize() + " = " + updateArgs.Add(value.Value)
 		}
 
+		// The filter again, with the ids: a record changed since it was looked up so that it no longer matches stays
+		// as it is, as in DeleteMany
+		updateCondition, err := t.Model.Condition(parsed, updateArgs)
+		if err != nil {
+			return int32(updated), err
+		}
+
 		sql := "UPDATE " + t.Model.Table + " AS " + query.Alias + " SET " + strings.Join(assignments, ", ") +
-			" WHERE " + query.Alias + ".id = ANY(" + updateArgs.Add(batch) + "::uuid[])"
+			" WHERE " + updateCondition + " AND " + query.Alias + ".id = ANY(" + updateArgs.Add(batch) + "::uuid[])"
 
 		err = t.Cache.Write(ctx, batch, func(ctx context.Context) error {
 			tag, err := t.DB.Exec(ctx, sql, updateArgs.Values()...)
