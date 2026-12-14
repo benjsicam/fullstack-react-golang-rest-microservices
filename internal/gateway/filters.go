@@ -17,7 +17,8 @@ import (
 // OR, NOT and a filter per field) and *OrderByInput. Clients send them as JSON in the query string; the gateway
 // validates them against their schemas, and passes them to the microservices, which translate them to SQL.
 
-// MaxJSONDepth is how deeply a where or orderBy may nest (each AND, OR, NOT and filter object is a level).
+// MaxJSONDepth is how deeply a where or orderBy may nest: each JSON object and array is a level, so an AND, OR or NOT
+// list with the objects in it takes two.
 const MaxJSONDepth = 10
 
 // MaxPageSize is the most records a page of a list holds.

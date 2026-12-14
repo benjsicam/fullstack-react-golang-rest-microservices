@@ -215,8 +215,13 @@ func ParseOrigins(value string) []string {
 }
 
 // withCORS allows credentialed CORS for the allowed origins only. A request from any other origin gets no CORS
-// headers, so that the browser refuses to share the response.
+// headers, so that the browser refuses to share the response. With no origins, no CORS at all: rs/cors would read an
+// empty list as every origin.
 func withCORS(origins []string, next http.Handler) http.Handler {
+	if len(origins) == 0 {
+		return next
+	}
+
 	return cors.New(cors.Options{
 		AllowedOrigins:   origins,
 		AllowCredentials: true,

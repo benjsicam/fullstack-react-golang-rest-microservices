@@ -152,6 +152,26 @@ func TestCSRF(t *testing.T) {
 	}
 }
 
+func TestCORS(t *testing.T) {
+	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+
+	call := func(origins []string, origin string) http.Header {
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.Header.Set("Origin", origin)
+
+		recorder := httptest.NewRecorder()
+		withCORS(origins, ok).ServeHTTP(recorder, request)
+
+		return recorder.Header()
+	}
+
+	assert.Equal(t, "https://app.example", call([]string{"https://app.example"}, "https://app.example").Get("Access-Control-Allow-Origin"))
+	assert.Empty(t, call([]string{"https://app.example"}, "https://evil.example").Get("Access-Control-Allow-Origin"))
+	// No origins configured is none allowed, not all
+	assert.Empty(t, call(nil, "https://evil.example").Get("Access-Control-Allow-Origin"))
+	assert.Empty(t, call(nil, "https://evil.example").Get("Access-Control-Allow-Credentials"))
+}
+
 func TestParseOrigins(t *testing.T) {
 	assert.Equal(t, []string{"https://a.example", "http://localhost:5173"}, ParseOrigins(" https://a.example/ ,, http://localhost:5173"))
 	assert.Empty(t, ParseOrigins(""))

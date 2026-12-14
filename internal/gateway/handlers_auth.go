@@ -349,15 +349,18 @@ func (g *Gateway) resetPassword(ctx context.Context, input *struct{ Body ResetPa
 		return nil, userInputError(MsgInvalidResetLink)
 	}
 
+	// The password has changed and the link is spent, so what follows is logged if it fails, not answered as a failed
+	// reset: the user would retry with a link that no longer works, and miss the mail that the password changed.
+
 	// And again once it has: a login that checked the old password while it was changing gets no lasting session
 	if err := g.auth.RevokeSessions(ctx, user.GetId()); err != nil {
-		return nil, err
+		g.logger.ErrorContext(ctx, "Failed to end the sessions of an account after a password reset", slog.String("userId", user.GetId()), logging.Err(err))
 	}
 
 	// Whoever locked the account out with wrong passwords no longer stops its owner from logging in
 	account := AccountKey(user.GetEmail())
 	if err := g.limiter.Reset(ctx, Hit{LoginFailuresPerAccount, account}, Hit{LoginFailuresPerAccountAndIP, account + ":" + clientIP(ctx)}); err != nil {
-		return nil, err
+		g.logger.ErrorContext(ctx, "Failed to clear the login failures of an account after a password reset", logging.Err(err))
 	}
 
 	g.mailer.Send(ctx, "password-changed", user.GetEmail(), map[string]any{"name": user.GetName()})
