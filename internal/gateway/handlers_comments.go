@@ -117,7 +117,7 @@ func (g *Gateway) registerComments() {
 	register(g, huma.Operation{
 		OperationID: "streamPostComments", Method: http.MethodGet, Path: "/posts/{id}/comments/events", Tags: []string{"comments", "posts"},
 		Summary:     "Stream a post's new comments",
-		Description: "Server-Sent Events: a `comment-added` event, whose data is the Comment as JSON, each time someone comments on the post. Read it with EventSource.",
+		Description: "Server-Sent Events: a `comment-added` event, whose data is the Comment as JSON, each time someone comments on the post. Read it with EventSource. The stream is public, so it leaves out comments on a draft, which only the post's author can read through the other endpoints.",
 		Responses:   eventStreamResponses(TopicCommentAdded, "Comment"),
 	}, []int{400}, g.streamPostComments)
 

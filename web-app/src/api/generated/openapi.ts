@@ -410,7 +410,7 @@ export interface paths {
         };
         /**
          * Stream a post's new comments
-         * @description Server-Sent Events: a `comment-added` event, whose data is the Comment as JSON, each time someone comments on the post. Read it with EventSource.
+         * @description Server-Sent Events: a `comment-added` event, whose data is the Comment as JSON, each time someone comments on the post. Read it with EventSource. The stream is public, so it leaves out comments on a draft, which only the post's author can read through the other endpoints.
          */
         get: operations["streamPostComments"];
         put?: never;
