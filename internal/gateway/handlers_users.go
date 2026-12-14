@@ -6,7 +6,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	usersv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/users/v1"
+	usersv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/users/v1"
 )
 
 type usersInput struct {

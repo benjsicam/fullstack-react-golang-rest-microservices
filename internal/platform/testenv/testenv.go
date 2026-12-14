@@ -23,9 +23,9 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
 
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/grpcserver"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/postgres"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/service"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/grpcserver"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/postgres"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/service"
 )
 
 // Images are the images the containers run, as in docker-compose.yaml.

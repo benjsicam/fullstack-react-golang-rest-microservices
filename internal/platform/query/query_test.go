@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/query"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/query"
 )
 
 var model = &query.Model{

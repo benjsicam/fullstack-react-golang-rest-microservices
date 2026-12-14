@@ -8,8 +8,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	usersv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/users/v1"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
+	usersv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/users/v1"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
 )
 
 // SignupInput is a new account.

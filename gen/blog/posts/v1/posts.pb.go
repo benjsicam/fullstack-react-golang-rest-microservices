@@ -7,7 +7,7 @@
 package postsv1
 
 import (
-	v1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/common/v1"
+	v1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -908,9 +908,9 @@ const file_blog_posts_v1_posts_proto_rawDesc = "" +
 	"CreatePost\x12 .blog.posts.v1.CreatePostRequest\x1a!.blog.posts.v1.CreatePostResponse\x12Q\n" +
 	"\n" +
 	"UpdatePost\x12 .blog.posts.v1.UpdatePostRequest\x1a!.blog.posts.v1.UpdatePostResponse\x12T\n" +
-	"\vDeletePosts\x12!.blog.posts.v1.DeletePostsRequest\x1a\".blog.posts.v1.DeletePostsResponseB\xcf\x01\n" +
+	"\vDeletePosts\x12!.blog.posts.v1.DeletePostsRequest\x1a\".blog.posts.v1.DeletePostsResponseB\xc5\x01\n" +
 	"\x11com.blog.posts.v1B\n" +
-	"PostsProtoP\x01ZXgithub.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/posts/v1;postsv1\xa2\x02\x03BPX\xaa\x02\rBlog.Posts.V1\xca\x02\rBlog\\Posts\\V1\xe2\x02\x19Blog\\Posts\\V1\\GPBMetadata\xea\x02\x0fBlog::Posts::V1b\x06proto3"
+	"PostsProtoP\x01ZNgithub.com/benjsicam/react-golang-rest-microservices/gen/blog/posts/v1;postsv1\xa2\x02\x03BPX\xaa\x02\rBlog.Posts.V1\xca\x02\rBlog\\Posts\\V1\xe2\x02\x19Blog\\Posts\\V1\\GPBMetadata\xea\x02\x0fBlog::Posts::V1b\x06proto3"
 
 var (
 	file_blog_posts_v1_posts_proto_rawDescOnce sync.Once

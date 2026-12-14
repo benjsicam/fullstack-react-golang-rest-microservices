@@ -1,4 +1,4 @@
-module github.com/benjsicam/fullstack-react-golang-rest-microservices
+module github.com/benjsicam/react-golang-rest-microservices
 
 go 1.27.0
 

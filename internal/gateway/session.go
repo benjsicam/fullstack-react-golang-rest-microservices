@@ -7,7 +7,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	usersv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/users/v1"
+	usersv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/users/v1"
 )
 
 // userOf is the account a valid access token belongs to: a token that is missing, invalid, expired or of a revoked

@@ -7,7 +7,7 @@
 package commentsv1
 
 import (
-	v1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/common/v1"
+	v1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -887,8 +887,8 @@ const file_blog_comments_v1_comments_proto_rawDesc = "" +
 	"\rCountComments\x12&.blog.comments.v1.CountCommentsRequest\x1a'.blog.comments.v1.CountCommentsResponse\x12`\n" +
 	"\rCreateComment\x12&.blog.comments.v1.CreateCommentRequest\x1a'.blog.comments.v1.CreateCommentResponse\x12`\n" +
 	"\rUpdateComment\x12&.blog.comments.v1.UpdateCommentRequest\x1a'.blog.comments.v1.UpdateCommentResponse\x12c\n" +
-	"\x0eDeleteComments\x12'.blog.comments.v1.DeleteCommentsRequest\x1a(.blog.comments.v1.DeleteCommentsResponseB\xe7\x01\n" +
-	"\x14com.blog.comments.v1B\rCommentsProtoP\x01Z^github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/comments/v1;commentsv1\xa2\x02\x03BCX\xaa\x02\x10Blog.Comments.V1\xca\x02\x10Blog\\Comments\\V1\xe2\x02\x1cBlog\\Comments\\V1\\GPBMetadata\xea\x02\x12Blog::Comments::V1b\x06proto3"
+	"\x0eDeleteComments\x12'.blog.comments.v1.DeleteCommentsRequest\x1a(.blog.comments.v1.DeleteCommentsResponseB\xdd\x01\n" +
+	"\x14com.blog.comments.v1B\rCommentsProtoP\x01ZTgithub.com/benjsicam/react-golang-rest-microservices/gen/blog/comments/v1;commentsv1\xa2\x02\x03BCX\xaa\x02\x10Blog.Comments.V1\xca\x02\x10Blog\\Comments\\V1\xe2\x02\x1cBlog\\Comments\\V1\\GPBMetadata\xea\x02\x12Blog::Comments::V1b\x06proto3"
 
 var (
 	file_blog_comments_v1_comments_proto_rawDescOnce sync.Once

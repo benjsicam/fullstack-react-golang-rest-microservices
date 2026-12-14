@@ -7,8 +7,8 @@ import (
 
 	"google.golang.org/protobuf/types/known/structpb"
 
-	mailerv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/mailer/v1"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
+	mailerv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/mailer/v1"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
 )
 
 // Mailer sends mails through the mailer service without holding up or failing what the user did: a mail that cannot

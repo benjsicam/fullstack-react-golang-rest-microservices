@@ -16,7 +16,7 @@ import (
 
 	"github.com/rs/cors"
 
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
 )
 
 // CSRFHeader lets a request that changes data through CSRF prevention when its body is not JSON (it has none, such as

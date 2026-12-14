@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
 )
 
 func TestNewWritesJSONWithServiceLevelAndRequestID(t *testing.T) {

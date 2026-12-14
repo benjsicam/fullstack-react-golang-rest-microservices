@@ -12,8 +12,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/entitycache"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/query"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/entitycache"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/query"
 )
 
 // The messages of the errors the services answer with.

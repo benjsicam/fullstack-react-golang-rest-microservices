@@ -195,9 +195,9 @@ const file_blog_common_v1_query_proto_rawDesc = "" +
 	"\n" +
 	"end_cursor\x18\x02 \x01(\tR\tendCursor\x12\"\n" +
 	"\rhas_next_page\x18\x03 \x01(\bR\vhasNextPage\x12*\n" +
-	"\x11has_previous_page\x18\x04 \x01(\bR\x0fhasPreviousPageB\xd6\x01\n" +
+	"\x11has_previous_page\x18\x04 \x01(\bR\x0fhasPreviousPageB\xcc\x01\n" +
 	"\x12com.blog.common.v1B\n" +
-	"QueryProtoP\x01ZZgithub.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/common/v1;commonv1\xa2\x02\x03BCX\xaa\x02\x0eBlog.Common.V1\xca\x02\x0eBlog\\Common\\V1\xe2\x02\x1aBlog\\Common\\V1\\GPBMetadata\xea\x02\x10Blog::Common::V1b\x06proto3"
+	"QueryProtoP\x01ZPgithub.com/benjsicam/react-golang-rest-microservices/gen/blog/common/v1;commonv1\xa2\x02\x03BCX\xaa\x02\x0eBlog.Common.V1\xca\x02\x0eBlog\\Common\\V1\xe2\x02\x1aBlog\\Common\\V1\\GPBMetadata\xea\x02\x10Blog::Common::V1b\x06proto3"
 
 var (
 	file_blog_common_v1_query_proto_rawDescOnce sync.Once

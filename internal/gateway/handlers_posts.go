@@ -8,9 +8,9 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
-	postsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/posts/v1"
-	usersv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/users/v1"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
+	postsv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/posts/v1"
+	usersv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/users/v1"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
 )
 
 // CreatePostInput is a new post.

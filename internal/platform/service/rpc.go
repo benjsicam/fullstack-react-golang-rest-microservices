@@ -5,10 +5,10 @@ import (
 
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
-	commonv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/common/v1"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/query"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/rpcerr"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/store"
+	commonv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/common/v1"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/query"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/rpcerr"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/store"
 )
 
 // MaxBatchSize is the most ids a batch lookup may ask for.

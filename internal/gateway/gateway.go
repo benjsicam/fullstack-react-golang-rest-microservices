@@ -13,10 +13,10 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 
-	commentsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/comments/v1"
-	mailerv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/mailer/v1"
-	postsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/posts/v1"
-	usersv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/users/v1"
+	commentsv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/comments/v1"
+	mailerv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/mailer/v1"
+	postsv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/posts/v1"
+	usersv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/users/v1"
 )
 
 // Clients are the gRPC clients of the microservices.

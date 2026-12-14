@@ -21,9 +21,9 @@ import (
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/health"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/rpcerr"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/health"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/rpcerr"
 )
 
 // Config is where the server listens, from GRPC_HOST and GRPC_PORT.

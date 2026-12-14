@@ -16,7 +16,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
 )
 
 // DefaultTTL is how long a record stays cached, unless CACHE_TTL_SECONDS says otherwise.

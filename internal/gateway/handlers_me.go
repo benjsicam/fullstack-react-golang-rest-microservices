@@ -8,8 +8,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
-	usersv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/users/v1"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
+	usersv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/users/v1"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
 )
 
 // NullableAge is an age that a request may leave out (unchanged), set, or set to null (none).

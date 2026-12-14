@@ -58,4 +58,4 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/benjsicam/fullstack-react-golang-rest-microservices
+        - github.com/benjsicam/react-golang-rest-microservices

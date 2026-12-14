@@ -7,7 +7,7 @@
 package usersv1
 
 import (
-	v1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/common/v1"
+	v1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -999,9 +999,9 @@ const file_blog_users_v1_users_proto_rawDesc = "" +
 	"CreateUser\x12 .blog.users.v1.CreateUserRequest\x1a!.blog.users.v1.CreateUserResponse\x12Q\n" +
 	"\n" +
 	"UpdateUser\x12 .blog.users.v1.UpdateUserRequest\x1a!.blog.users.v1.UpdateUserResponse\x12T\n" +
-	"\vDeleteUsers\x12!.blog.users.v1.DeleteUsersRequest\x1a\".blog.users.v1.DeleteUsersResponseB\xcf\x01\n" +
+	"\vDeleteUsers\x12!.blog.users.v1.DeleteUsersRequest\x1a\".blog.users.v1.DeleteUsersResponseB\xc5\x01\n" +
 	"\x11com.blog.users.v1B\n" +
-	"UsersProtoP\x01ZXgithub.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/users/v1;usersv1\xa2\x02\x03BUX\xaa\x02\rBlog.Users.V1\xca\x02\rBlog\\Users\\V1\xe2\x02\x19Blog\\Users\\V1\\GPBMetadata\xea\x02\x0fBlog::Users::V1b\x06proto3"
+	"UsersProtoP\x01ZNgithub.com/benjsicam/react-golang-rest-microservices/gen/blog/users/v1;usersv1\xa2\x02\x03BUX\xaa\x02\rBlog.Users.V1\xca\x02\rBlog\\Users\\V1\xe2\x02\x19Blog\\Users\\V1\\GPBMetadata\xea\x02\x0fBlog::Users::V1b\x06proto3"
 
 var (
 	file_blog_users_v1_users_proto_rawDescOnce sync.Once

@@ -24,7 +24,7 @@ COPY cmd ./cmd
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     test -n "${SERVICE}" && \
     CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \
-      -ldflags="-s -w -X github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/service.Version=${VERSION}" \
+      -ldflags="-s -w -X github.com/benjsicam/react-golang-rest-microservices/internal/platform/service.Version=${VERSION}" \
       -o /out/service ./cmd/${SERVICE}
 
 FROM gcr.io/distroless/static-debian13:nonroot

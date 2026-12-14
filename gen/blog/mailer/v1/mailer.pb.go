@@ -132,8 +132,8 @@ const file_blog_mailer_v1_mailer_proto_rawDesc = "" +
 	"\x04data\x18\x03 \x01(\v2\x17.google.protobuf.StructR\x04data\"\x12\n" +
 	"\x10SendMailResponse2^\n" +
 	"\rMailerService\x12M\n" +
-	"\bSendMail\x12\x1f.blog.mailer.v1.SendMailRequest\x1a .blog.mailer.v1.SendMailResponseB\xd7\x01\n" +
-	"\x12com.blog.mailer.v1B\vMailerProtoP\x01ZZgithub.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/mailer/v1;mailerv1\xa2\x02\x03BMX\xaa\x02\x0eBlog.Mailer.V1\xca\x02\x0eBlog\\Mailer\\V1\xe2\x02\x1aBlog\\Mailer\\V1\\GPBMetadata\xea\x02\x10Blog::Mailer::V1b\x06proto3"
+	"\bSendMail\x12\x1f.blog.mailer.v1.SendMailRequest\x1a .blog.mailer.v1.SendMailResponseB\xcd\x01\n" +
+	"\x12com.blog.mailer.v1B\vMailerProtoP\x01ZPgithub.com/benjsicam/react-golang-rest-microservices/gen/blog/mailer/v1;mailerv1\xa2\x02\x03BMX\xaa\x02\x0eBlog.Mailer.V1\xca\x02\x0eBlog\\Mailer\\V1\xe2\x02\x1aBlog\\Mailer\\V1\\GPBMetadata\xea\x02\x10Blog::Mailer::V1b\x06proto3"
 
 var (
 	file_blog_mailer_v1_mailer_proto_rawDescOnce sync.Once

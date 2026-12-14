@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/app"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/app"
 )
 
 // Config is the gateway's configuration, from the environment.

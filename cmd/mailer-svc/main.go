@@ -6,12 +6,12 @@ import (
 
 	"google.golang.org/grpc"
 
-	mailerv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/mailer/v1"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/mailer"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/app"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/grpcserver"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/service"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/telemetry"
+	mailerv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/mailer/v1"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/mailer"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/app"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/grpcserver"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/service"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/telemetry"
 )
 
 type config struct {
