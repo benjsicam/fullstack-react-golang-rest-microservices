@@ -32,6 +32,7 @@ func TestEnabled(t *testing.T) {
 		"endpoint":            {env: map[string]string{"OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4317"}, want: true},
 		"traces endpoint":     {env: map[string]string{"OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": "http://collector:4318/v1/traces"}, want: true},
 		"exporter otlp":       {env: map[string]string{"OTEL_TRACES_EXPORTER": "otlp"}, want: true},
+		"exporter console":    {env: map[string]string{"OTEL_TRACES_EXPORTER": "console", "OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4317"}, want: false},
 		"exporter list":       {env: map[string]string{"OTEL_TRACES_EXPORTER": "console, OTLP"}, want: true},
 		"exporter none":       {env: map[string]string{"OTEL_TRACES_EXPORTER": "none", "OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4317"}, want: false},
 		"sdk disabled":        {env: map[string]string{"OTEL_SDK_DISABLED": "TRUE", "OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4317"}, want: false},

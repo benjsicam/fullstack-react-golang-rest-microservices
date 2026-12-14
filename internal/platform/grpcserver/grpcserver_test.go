@@ -17,7 +17,9 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
+	grpccodes "google.golang.org/grpc/codes"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/status"
 
 	mailerv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/mailer/v1"
 	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/grpcclient"
@@ -115,4 +117,52 @@ func TestTracePropagation(t *testing.T) {
 	}
 
 	assert.True(t, recorded, "the server span records the cause of the failure")
+}
+
+// panickingMailer panics in every call.
+type panickingMailer struct {
+	mailerv1.UnimplementedMailerServiceServer
+}
+
+func (panickingMailer) SendMail(context.Context, *mailerv1.SendMailRequest) (*mailerv1.SendMailResponse, error) {
+	panic("boom")
+}
+
+// A panic reaches the caller as INTERNAL, and the call's span records the panic itself.
+func TestPanicRecordedOnSpan(t *testing.T) {
+	recorder := tracetest.NewSpanRecorder()
+	otel.SetTracerProvider(sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder)))
+
+	server := grpcserver.New(grpcserver.Options{Logger: slog.New(slog.DiscardHandler)}, func(server *grpc.Server) {
+		mailerv1.RegisterMailerServiceServer(server, panickingMailer{})
+	})
+
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+
+	go func() { _ = server.Serve(listener) }()
+
+	t.Cleanup(server.Stop)
+
+	conn, err := grpcclient.Dial(listener.Addr().String(), 5*time.Second)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = conn.Close() })
+
+	_, err = mailerv1.NewMailerServiceClient(conn).SendMail(context.Background(), &mailerv1.SendMailRequest{})
+	require.Equal(t, grpccodes.Internal, status.Code(err))
+
+	var recorded bool
+
+	for _, span := range recorder.Ended() {
+		for _, event := range span.Events() {
+			for _, attr := range event.Attributes {
+				if attr.Key == "exception.message" && attr.Value.AsString() == "panic: boom" {
+					recorded = true
+				}
+			}
+		}
+	}
+
+	assert.True(t, recorded, "the server span records the panic")
 }

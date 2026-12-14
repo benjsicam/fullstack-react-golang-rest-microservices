@@ -315,7 +315,7 @@ Every span carries the service's resource: `service.name`, `service.version`, `s
 | `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | Sampling | `parentbased_always_on` |
 | `OTEL_BSP_*` | Batching in the services (queue size, batch size, delay) | SDK defaults |
 | `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES` | Override or add resource attributes | |
-| `OTEL_TRACES_EXPORTER=none`, `OTEL_SDK_DISABLED=true` | Turn export off | |
+| `OTEL_TRACES_EXPORTER=none` (or any list without `otlp`), `OTEL_SDK_DISABLED=true` | Turn export off | |
 
 The services send their spans in batches, in the background: a slow or missing collector never slows or fails a request (export errors are logged at `warn`), and the spans still in memory are flushed on shutdown, for up to 5 seconds.
 

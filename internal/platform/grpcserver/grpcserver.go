@@ -7,6 +7,7 @@ package grpcserver
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"runtime/debug"
@@ -131,6 +132,8 @@ func withRequestID(ctx context.Context) context.Context {
 func recovered(ctx context.Context, logger *slog.Logger, method string, err *error) {
 	if value := recover(); value != nil {
 		logger.ErrorContext(ctx, "Call panicked", slog.String("method", method), slog.Any("panic", value), slog.String("stack", string(debug.Stack())))
+		// The span gets the panic itself: finish only sees the INTERNAL status that replaces it
+		trace.SpanFromContext(ctx).RecordError(fmt.Errorf("panic: %v", value), trace.WithStackTrace(true))
 		*err = status.Error(codes.Internal, rpcerr.MsgInternal)
 	}
 }

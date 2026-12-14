@@ -6,7 +6,7 @@
 //
 //   - OTEL_EXPORTER_OTLP_ENDPOINT (or OTEL_EXPORTER_OTLP_TRACES_ENDPOINT) turns export on, and so does
 //     OTEL_TRACES_EXPORTER=otlp, to the exporter's default endpoint (localhost:4317, or :4318 over HTTP). Without
-//     either (or with OTEL_TRACES_EXPORTER=none, or OTEL_SDK_DISABLED=true) spans are not recorded, but the trace
+//     either (or with an OTEL_TRACES_EXPORTER list without otlp, such as none, or OTEL_SDK_DISABLED=true) spans are not recorded, but the trace
 //     context of incoming requests still flows to the calls they make.
 //   - OTEL_EXPORTER_OTLP_PROTOCOL (or OTEL_EXPORTER_OTLP_TRACES_PROTOCOL) is grpc (the default here) or http/protobuf.
 //   - OTEL_EXPORTER_OTLP_COMPRESSION, _HEADERS, _TIMEOUT, _INSECURE, _CERTIFICATE: read by the exporters.
@@ -69,18 +69,15 @@ func Enabled() bool {
 		return false
 	}
 
-	// A comma-separated list (otlp,console): only otlp is supported here, and "none" alone turns export off
-	exporters := strings.Split(strings.ToLower(os.Getenv("OTEL_TRACES_EXPORTER")), ",")
-	for i := range exporters {
-		exporters[i] = strings.TrimSpace(exporters[i])
-	}
+	// A comma-separated list (otlp,console). Only otlp is supported here: a list without it (none, console) turns
+	// export off, whatever the endpoint
+	if value := strings.TrimSpace(os.Getenv("OTEL_TRACES_EXPORTER")); value != "" {
+		exporters := strings.Split(strings.ToLower(value), ",")
+		for i := range exporters {
+			exporters[i] = strings.TrimSpace(exporters[i])
+		}
 
-	if slices.Contains(exporters, "otlp") {
-		return true
-	}
-
-	if len(exporters) == 1 && exporters[0] == "none" {
-		return false
+		return slices.Contains(exporters, "otlp")
 	}
 
 	return os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") != "" || os.Getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") != ""
