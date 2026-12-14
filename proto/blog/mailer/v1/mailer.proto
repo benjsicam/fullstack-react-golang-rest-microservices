@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package blog.mailer.v1;
+
+import "google/protobuf/struct.proto";
+
+// Renders the blog's account emails and sends them over SMTP.
+service MailerService {
+  // Sends one of the known templates to one address, with the fields the template declares (all required; others
+  // are dropped). INVALID_ARGUMENT for an unknown template, a recipient that is not one plain address, or a field
+  // that is missing or invalid.
+  rpc SendMail(SendMailRequest) returns (SendMailResponse);
+}
+
+message SendMailRequest {
+  // A template name, such as "welcome" or "password-reset".
+  string template = 1;
+  // One email address.
+  string to = 2;
+  // The template's fields.
+  google.protobuf.Struct data = 3;
+}
+
+message SendMailResponse {}

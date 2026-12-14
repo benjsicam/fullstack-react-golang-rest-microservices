@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  // The app's own code only: the tests (and their helpers, which read ../api/openapi.json) are type checked by
+  // `npm run typecheck`, and are not in the Docker build's context
+  "exclude": ["src/**/*.spec.ts", "src/**/*.spec.tsx", "src/testing/**"]
+}

@@ -32,3 +32,12 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Web app
+node_modules/
+web-app/dist/
+coverage/
+
+# Local environment
+.env
+*.local
