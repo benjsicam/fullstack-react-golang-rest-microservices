@@ -86,10 +86,16 @@ jobs:
           buf lint
           buf format --diff --exit-code
 
-      # Changes to a contract must not break the clients and servers already deployed
+      # Changes to a contract must not break the clients and servers already deployed.
+      # There is nothing to compare against until the base branch has contracts of its own.
       - name: Breaking changes
         if: github.event_name == 'pull_request'
-        run: buf breaking --against ".git#branch=origin/${{ github.base_ref }}"
+        run: |
+          if git ls-tree -r --name-only "origin/${{ github.base_ref }}" -- proto | grep -q '\.proto$'; then
+            buf breaking --against ".git#branch=origin/${{ github.base_ref }}"
+          else
+            echo "origin/${{ github.base_ref }} has no .proto files yet, so there is nothing to compare against."
+          fi
 
       - name: Generated code is current
         run: |
