@@ -4,9 +4,10 @@
 //
 // It follows the standard OTEL_* environment variables, so nothing is configured twice:
 //
-//   - OTEL_EXPORTER_OTLP_ENDPOINT (or OTEL_EXPORTER_OTLP_TRACES_ENDPOINT) turns export on. Without it (or with
-//     OTEL_TRACES_EXPORTER=none, or OTEL_SDK_DISABLED=true) spans are not recorded, but the trace context of incoming
-//     requests still flows to the calls they make.
+//   - OTEL_EXPORTER_OTLP_ENDPOINT (or OTEL_EXPORTER_OTLP_TRACES_ENDPOINT) turns export on, and so does
+//     OTEL_TRACES_EXPORTER=otlp, to the exporter's default endpoint (localhost:4317, or :4318 over HTTP). Without
+//     either (or with OTEL_TRACES_EXPORTER=none, or OTEL_SDK_DISABLED=true) spans are not recorded, but the trace
+//     context of incoming requests still flows to the calls they make.
 //   - OTEL_EXPORTER_OTLP_PROTOCOL (or OTEL_EXPORTER_OTLP_TRACES_PROTOCOL) is grpc (the default here) or http/protobuf.
 //   - OTEL_EXPORTER_OTLP_COMPRESSION, _HEADERS, _TIMEOUT, _INSECURE, _CERTIFICATE: read by the exporters.
 //   - OTEL_TRACES_SAMPLER and OTEL_TRACES_SAMPLER_ARG choose the sampler (parentbased_always_on by default;

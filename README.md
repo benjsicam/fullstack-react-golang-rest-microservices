@@ -309,7 +309,7 @@ Every span carries the service's resource: `service.name`, `service.version`, `s
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`) | Where spans go. Unset: none are recorded or exported, but trace context still flows from callers to the calls they make | unset |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`) | Where spans go. Unset (and no `OTEL_TRACES_EXPORTER=otlp`, which exports to `localhost:4317`): none are recorded or exported, but trace context still flows from callers to the calls they make | unset |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc` or `http/protobuf` (port 4318) | `grpc` |
 | `OTEL_EXPORTER_OTLP_COMPRESSION`, `_HEADERS`, `_TIMEOUT`, `_INSECURE`, `_CERTIFICATE` | The exporter's connection | |
 | `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | Sampling | `parentbased_always_on` |

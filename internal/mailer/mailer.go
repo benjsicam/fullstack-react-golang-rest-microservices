@@ -174,6 +174,11 @@ func (s *Server) SendMail(ctx context.Context, request *mailerv1.SendMailRequest
 
 	_, span := tracer.Start(ctx, "render "+request.GetTemplate())
 	rendered, err := s.renderer.Render(request.GetTemplate(), context)
+	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "template not rendered")
+	}
+
 	span.End()
 
 	if err != nil {
