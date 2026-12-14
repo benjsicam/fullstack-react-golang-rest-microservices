@@ -10,7 +10,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	commonv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/common/v1"
+	commonv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/common/v1"
 )
 
 // The where and orderBy inputs of the lists and counts mirror Prisma Client's: each model has its *WhereInput (AND,

@@ -13,11 +13,11 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
-	commentsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/comments/v1"
-	commonv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/common/v1"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/comments"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/comments/migrations"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/testenv"
+	commentsv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/comments/v1"
+	commonv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/common/v1"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/comments"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/comments/migrations"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/testenv"
 )
 
 const (

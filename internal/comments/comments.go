@@ -13,13 +13,13 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	commentsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/comments/v1"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/entitycache"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/postgres"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/query"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/rpcerr"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/service"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/store"
+	commentsv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/comments/v1"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/entitycache"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/postgres"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/query"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/rpcerr"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/service"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/store"
 )
 
 // Name is the service's name.

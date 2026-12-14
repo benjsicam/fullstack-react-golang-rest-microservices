@@ -10,7 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
 )
 
 // readinessTimeout is how long the readiness probe waits for each microservice.

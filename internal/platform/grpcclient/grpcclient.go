@@ -11,7 +11,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
 )
 
 // DefaultTimeout is how long a call may take, unless GRPC_TIMEOUT_MS says otherwise.

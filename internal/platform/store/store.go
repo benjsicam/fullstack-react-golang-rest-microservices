@@ -14,9 +14,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/entitycache"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/query"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/rpcerr"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/entitycache"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/query"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/rpcerr"
 )
 
 // DeleteBatchSize is how many records DeleteMany looks up, uncaches and deletes at a time.

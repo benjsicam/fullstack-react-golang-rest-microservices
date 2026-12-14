@@ -3,10 +3,10 @@ package gateway
 import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	commentsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/comments/v1"
-	commonv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/common/v1"
-	postsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/posts/v1"
-	usersv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/users/v1"
+	commentsv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/comments/v1"
+	commonv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/common/v1"
+	postsv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/posts/v1"
+	usersv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/users/v1"
 )
 
 // The names of the types are the names of their schemas in the OpenAPI document, which the web app's types are

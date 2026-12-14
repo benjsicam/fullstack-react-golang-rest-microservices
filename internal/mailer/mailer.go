@@ -9,8 +9,8 @@ import (
 
 	"github.com/wneessen/go-mail"
 
-	mailerv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/mailer/v1"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/rpcerr"
+	mailerv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/mailer/v1"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/rpcerr"
 )
 
 // Name is the service's name.

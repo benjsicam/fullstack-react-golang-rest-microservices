@@ -4,10 +4,10 @@ package main
 import (
 	"google.golang.org/grpc"
 
-	commentsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/comments/v1"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/comments"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/comments/migrations"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/service"
+	commentsv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/comments/v1"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/comments"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/comments/migrations"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/service"
 )
 
 func main() {

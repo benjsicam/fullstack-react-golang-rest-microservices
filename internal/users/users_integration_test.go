@@ -14,11 +14,11 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
-	commonv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/common/v1"
-	usersv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/users/v1"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/testenv"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/users"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/users/migrations"
+	commonv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/common/v1"
+	usersv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/users/v1"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/testenv"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/users"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/users/migrations"
 )
 
 func setup(t *testing.T) (usersv1.UserServiceClient, func(id string) bool) {

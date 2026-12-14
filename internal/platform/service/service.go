@@ -16,12 +16,12 @@ import (
 	"github.com/redis/go-redis/v9"
 	"google.golang.org/grpc"
 
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/app"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/grpcserver"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/health"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/postgres"
-	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/telemetry"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/app"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/grpcserver"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/health"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/postgres"
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/telemetry"
 )
 
 // Version is the version of the build, set by the linker (-X).
