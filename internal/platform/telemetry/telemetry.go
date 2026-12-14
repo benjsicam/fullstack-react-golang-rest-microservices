@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -68,11 +69,18 @@ func Enabled() bool {
 		return false
 	}
 
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("OTEL_TRACES_EXPORTER"))) {
-	case "none":
-		return false
-	case "otlp":
+	// A comma-separated list (otlp,console): only otlp is supported here, and "none" alone turns export off
+	exporters := strings.Split(strings.ToLower(os.Getenv("OTEL_TRACES_EXPORTER")), ",")
+	for i := range exporters {
+		exporters[i] = strings.TrimSpace(exporters[i])
+	}
+
+	if slices.Contains(exporters, "otlp") {
 		return true
+	}
+
+	if len(exporters) == 1 && exporters[0] == "none" {
+		return false
 	}
 
 	return os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") != "" || os.Getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") != ""
