@@ -1,0 +1,462 @@
+//go:build integration
+
+package gateway_test
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/alicebob/miniredis/v2"
+	"github.com/redis/go-redis/v9"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+
+	commentsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/comments/v1"
+	mailerv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/mailer/v1"
+	postsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/posts/v1"
+	usersv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/users/v1"
+	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/comments"
+	commentsmigrations "github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/comments/migrations"
+	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/gateway"
+	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/mailer"
+	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/testenv"
+	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/posts"
+	postsmigrations "github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/posts/migrations"
+	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/users"
+	usersmigrations "github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/users/migrations"
+)
+
+// outbox keeps the mails the mailer service sends.
+type outbox struct {
+	mu    sync.Mutex
+	mails []sentMail
+}
+
+type sentMail struct {
+	To   string
+	Mail mailer.Rendered
+}
+
+func (o *outbox) Send(_ context.Context, to string, mail mailer.Rendered) error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+
+	o.mails = append(o.mails, sentMail{To: to, Mail: mail})
+
+	return nil
+}
+
+func (o *outbox) find(to, text string) (sentMail, bool) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+
+	for _, mail := range o.mails {
+		if mail.To == to && strings.Contains(mail.Mail.Text, text) {
+			return mail, true
+		}
+	}
+
+	return sentMail{}, false
+}
+
+// client is a browser: it keeps cookies, and sends JSON with the CSRF header.
+type client struct {
+	t    *testing.T
+	base string
+	http *http.Client
+}
+
+type response struct {
+	Status int
+	Header http.Header
+	Body   map[string]any
+}
+
+func (c *client) do(method, path string, body any) response {
+	c.t.Helper()
+
+	var reader io.Reader
+	if body != nil {
+		encoded, err := json.Marshal(body)
+		require.NoError(c.t, err)
+
+		reader = bytes.NewReader(encoded)
+	}
+
+	request, err := http.NewRequestWithContext(context.Background(), method, c.base+path, reader)
+	require.NoError(c.t, err)
+
+	request.Header.Set("Content-Type", "application/json")
+
+	result, err := c.http.Do(request)
+	require.NoError(c.t, err)
+
+	defer result.Body.Close()
+
+	decoded := map[string]any{}
+	data, _ := io.ReadAll(result.Body)
+
+	if len(data) > 0 {
+		require.NoError(c.t, json.Unmarshal(data, &decoded), string(data))
+	}
+
+	return response{Status: result.StatusCode, Header: result.Header, Body: decoded}
+}
+
+func newClient(t *testing.T, base string) *client {
+	jar, err := cookiejar.New(nil)
+	require.NoError(t, err)
+
+	return &client{t: t, base: base, http: &http.Client{Jar: jar, Timeout: 10 * time.Second}}
+}
+
+func setup(t *testing.T) (string, *outbox, *miniredis.Miniredis) {
+	t.Helper()
+
+	usersConn := testenv.Serve(t, func(server *grpc.Server) {
+		usersv1.RegisterUserServiceServer(server, users.NewServer(testenv.Database(t, usersmigrations.FS)))
+	})
+	postsConn := testenv.Serve(t, func(server *grpc.Server) {
+		postsv1.RegisterPostServiceServer(server, posts.NewServer(testenv.Database(t, postsmigrations.FS)))
+	})
+	commentsConn := testenv.Serve(t, func(server *grpc.Server) {
+		commentsv1.RegisterCommentServiceServer(server, comments.NewServer(testenv.Database(t, commentsmigrations.FS)))
+	})
+
+	box := &outbox{}
+	renderer, err := mailer.NewRenderer()
+	require.NoError(t, err)
+
+	mailerConn := testenv.Serve(t, func(server *grpc.Server) {
+		mailerv1.RegisterMailerServiceServer(server, mailer.NewServer(renderer, box, slog.New(slog.DiscardHandler)))
+	})
+
+	store := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: store.Addr()})
+	t.Cleanup(func() { _ = rdb.Close() })
+
+	api, err := gateway.New(gateway.Config{
+		Environment:        "test",
+		AccessTokenSecret:  "access-secret",
+		RefreshTokenSecret: "refresh-secret",
+		JWTIssuer:          "blog",
+		JWTAudience:        "blog",
+		PasswordResetURL:   "http://localhost:8080/reset-password",
+	}, slog.New(slog.DiscardHandler), rdb, gateway.Clients{
+		Users:    usersv1.NewUserServiceClient(usersConn),
+		Posts:    postsv1.NewPostServiceClient(postsConn),
+		Comments: commentsv1.NewCommentServiceClient(commentsConn),
+		Mailer:   mailerv1.NewMailerServiceClient(mailerConn),
+		Health: map[string]healthpb.HealthClient{
+			"users": healthpb.NewHealthClient(usersConn), "posts": healthpb.NewHealthClient(postsConn),
+			"comments": healthpb.NewHealthClient(commentsConn), "mailer": healthpb.NewHealthClient(mailerConn),
+		},
+	})
+	require.NoError(t, err)
+
+	server := httptest.NewServer(api)
+	t.Cleanup(func() {
+		api.Shutdown()
+		server.Close()
+		api.Wait()
+	})
+
+	return server.URL, box, store
+}
+
+func signup(t *testing.T, c *client, name, email string) string {
+	t.Helper()
+
+	created := c.do(http.MethodPost, "/auth/signup", map[string]any{"name": name, "email": email, "password": "password123", "age": 30})
+	require.Equal(t, http.StatusCreated, created.Status, created.Body)
+
+	login := c.do(http.MethodPost, "/auth/login", map[string]any{"email": email, "password": "password123"})
+	require.Equal(t, http.StatusOK, login.Status, login.Body)
+
+	return created.Body["id"].(string)
+}
+
+func TestGateway(t *testing.T) {
+	base, box, _ := setup(t)
+	alice := newClient(t, base)
+	bob := newClient(t, base)
+	anonymous := newClient(t, base)
+
+	aliceID := signup(t, alice, "Alice", "alice@example.com")
+	bobID := signup(t, bob, "Bob", "bob@example.com")
+
+	t.Run("probes", func(t *testing.T) {
+		assert.Equal(t, "ok", anonymous.do(http.MethodGet, "/healthz", nil).Body["status"])
+
+		ready := anonymous.do(http.MethodGet, "/readyz", nil)
+		assert.Equal(t, http.StatusOK, ready.Status)
+		assert.Equal(t, map[string]any{"users": "SERVING", "posts": "SERVING", "comments": "SERVING", "mailer": "SERVING"}, ready.Body["services"])
+	})
+
+	t.Run("signup", func(t *testing.T) {
+		require.Eventually(t, func() bool { _, ok := box.find("alice@example.com", "Alice"); return ok }, 5*time.Second, 50*time.Millisecond)
+
+		taken := anonymous.do(http.MethodPost, "/auth/signup", map[string]any{"name": "Al", "email": "alice@example.com", "password": "password123"})
+		assert.Equal(t, http.StatusBadRequest, taken.Status)
+		assert.Equal(t, gateway.MsgEmailTaken, taken.Body["message"])
+
+		invalid := anonymous.do(http.MethodPost, "/auth/signup", map[string]any{"name": "", "email": "nope", "password": "short", "extra": 1})
+		assert.Equal(t, http.StatusBadRequest, invalid.Status)
+		assert.Equal(t, "BAD_REQUEST", invalid.Body["code"])
+		assert.Len(t, invalid.Body["message"], 4)
+	})
+
+	t.Run("login failures", func(t *testing.T) {
+		wrong := anonymous.do(http.MethodPost, "/auth/login", map[string]any{"email": "alice@example.com", "password": "wrong-password"})
+		assert.Equal(t, http.StatusBadRequest, wrong.Status)
+		assert.Equal(t, gateway.MsgLoginFailed, wrong.Body["message"])
+
+		unknown := anonymous.do(http.MethodPost, "/auth/login", map[string]any{"email": "nobody@example.com", "password": "password123"})
+		assert.Equal(t, wrong.Body["message"], unknown.Body["message"])
+	})
+
+	t.Run("me", func(t *testing.T) {
+		me := alice.do(http.MethodGet, "/me", nil)
+		assert.Equal(t, "alice@example.com", me.Body["email"])
+
+		assert.Equal(t, http.StatusUnauthorized, anonymous.do(http.MethodGet, "/me", nil).Status)
+
+		updated := alice.do(http.MethodPatch, "/me", map[string]any{"name": "Alice A.", "age": nil})
+		require.Equal(t, http.StatusOK, updated.Status, updated.Body)
+		assert.Equal(t, "Alice A.", updated.Body["name"])
+		assert.Nil(t, updated.Body["age"])
+		require.Eventually(t, func() bool { _, ok := box.find("alice@example.com", "age"); return ok }, 5*time.Second, 50*time.Millisecond)
+
+		user := bob.do(http.MethodGet, "/users/"+aliceID, nil)
+		assert.Equal(t, "Alice A.", user.Body["name"])
+		assert.NotContains(t, user.Body, "email")
+
+		list := bob.do(http.MethodGet, "/users?q=alice&orderBy="+url.QueryEscape(`[{"name":"asc"}]`), nil)
+		require.Equal(t, http.StatusOK, list.Status, list.Body)
+		assert.Len(t, list.Body["data"], 1)
+	})
+
+	var draftID, postID string
+
+	t.Run("posts", func(t *testing.T) {
+		draft := alice.do(http.MethodPost, "/posts", map[string]any{"title": "Draft", "body": "Not yet", "published": false})
+		require.Equal(t, http.StatusCreated, draft.Status, draft.Body)
+		draftID = draft.Body["id"].(string)
+
+		post := alice.do(http.MethodPost, "/posts?expand=author", map[string]any{"title": "Hello", "body": "World", "published": true})
+		require.Equal(t, http.StatusCreated, post.Status, post.Body)
+		postID = post.Body["id"].(string)
+		assert.Equal(t, "Alice A.", post.Body["author"].(map[string]any)["name"])
+
+		assert.Equal(t, float64(1), anonymous.do(http.MethodGet, "/posts/count", nil).Body["count"])
+		assert.Equal(t, float64(2), alice.do(http.MethodGet, "/posts/count", nil).Body["count"])
+		assert.Equal(t, http.StatusNotFound, bob.do(http.MethodGet, "/posts/"+draftID, nil).Status)
+		assert.Equal(t, http.StatusOK, alice.do(http.MethodGet, "/posts/"+draftID, nil).Status)
+
+		page := anonymous.do(http.MethodGet, "/posts?first=1&expand=author&where="+url.QueryEscape(`{"title":{"contains":"ell"}}`), nil)
+		require.Equal(t, http.StatusOK, page.Status, page.Body)
+		assert.Len(t, page.Body["data"], 1)
+
+		badWhere := anonymous.do(http.MethodGet, "/posts?where="+url.QueryEscape(`{"secret":{"equals":1}}`), nil)
+		assert.Equal(t, http.StatusBadRequest, badWhere.Status)
+
+		mixed := anonymous.do(http.MethodGet, "/posts?first=1&last=1", nil)
+		assert.Equal(t, gateway.MsgPageArgsMixed, mixed.Body["message"])
+
+		assert.Equal(t, http.StatusBadRequest, anonymous.do(http.MethodGet, "/posts?unknown=1", nil).Status)
+
+		forbidden := bob.do(http.MethodPatch, "/posts/"+postID, map[string]any{"title": "Mine"})
+		assert.Equal(t, http.StatusForbidden, forbidden.Status)
+
+		assert.Equal(t, http.StatusNotFound, bob.do(http.MethodDelete, "/posts/"+postID, nil).Status)
+
+		mine := alice.do(http.MethodGet, "/me/posts", nil)
+		assert.Len(t, mine.Body["data"], 2)
+
+		theirs := bob.do(http.MethodGet, "/users/"+aliceID+"/posts", nil)
+		assert.Len(t, theirs.Body["data"], 1)
+	})
+
+	t.Run("comments", func(t *testing.T) {
+		created := bob.do(http.MethodPost, "/comments?expand=author,post", map[string]any{"text": "Nice", "postId": postID})
+		require.Equal(t, http.StatusCreated, created.Status, created.Body)
+		assert.Equal(t, "Bob", created.Body["author"].(map[string]any)["name"])
+		assert.Equal(t, "Hello", created.Body["post"].(map[string]any)["title"])
+
+		list := anonymous.do(http.MethodGet, "/posts/"+postID+"/comments?expand=author&expand=post", nil)
+		assert.Len(t, list.Body["data"], 1)
+
+		assert.Equal(t, float64(1), anonymous.do(http.MethodGet, "/comments/count?q=nice", nil).Body["count"])
+		assert.Len(t, alice.do(http.MethodGet, "/users/"+bobID+"/comments", nil).Body["data"], 1)
+
+		commentID := created.Body["id"].(string)
+		assert.Equal(t, http.StatusForbidden, alice.do(http.MethodPatch, "/comments/"+commentID, map[string]any{"text": "Edited"}).Status)
+		assert.Equal(t, "Edited", bob.do(http.MethodPatch, "/comments/"+commentID, map[string]any{"text": "Edited"}).Body["text"])
+		assert.Equal(t, http.StatusNoContent, bob.do(http.MethodDelete, "/comments/"+commentID, nil).Status)
+		assert.Equal(t, http.StatusNotFound, anonymous.do(http.MethodGet, "/comments/"+commentID, nil).Status)
+	})
+
+	t.Run("events", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/posts/events?expand=author", nil)
+		require.NoError(t, err)
+
+		stream, err := http.DefaultClient.Do(request)
+		require.NoError(t, err)
+
+		defer stream.Body.Close()
+
+		assert.Equal(t, "text/event-stream; charset=utf-8", stream.Header.Get("Content-Type"))
+
+		lines := bufio.NewScanner(stream.Body)
+		require.True(t, lines.Scan())
+		assert.Equal(t, "retry: 3000", lines.Text())
+
+		published := alice.do(http.MethodPatch, "/posts/"+draftID, map[string]any{"published": true})
+		require.Equal(t, http.StatusOK, published.Status, published.Body)
+
+		var event, data string
+		for lines.Scan() {
+			line := lines.Text()
+			if after, ok := strings.CutPrefix(line, "event: "); ok {
+				event = after
+			}
+
+			if after, ok := strings.CutPrefix(line, "data: "); ok {
+				data = after
+
+				break
+			}
+		}
+
+		assert.Equal(t, "post-added", event)
+		assert.Contains(t, data, draftID)
+		assert.Contains(t, data, `"name":"Alice A."`)
+	})
+
+	t.Run("refresh rotation", func(t *testing.T) {
+		u, _ := url.Parse(base)
+		stolen := alice.http.Jar.Cookies(u)
+
+		assert.Equal(t, http.StatusOK, alice.do(http.MethodPost, "/auth/refresh", nil).Status)
+
+		thief := newClient(t, base)
+		thief.http.Jar.SetCookies(u, stolen)
+		assert.Equal(t, http.StatusUnauthorized, thief.do(http.MethodPost, "/auth/refresh", nil).Status)
+
+		// The reuse ended the session: the rightful holder must log in again
+		assert.Equal(t, http.StatusUnauthorized, alice.do(http.MethodPost, "/auth/refresh", nil).Status)
+		require.Equal(t, http.StatusOK, alice.do(http.MethodPost, "/auth/login", map[string]any{"email": "alice@example.com", "password": "password123"}).Status)
+	})
+
+	t.Run("password change revokes other sessions", func(t *testing.T) {
+		other := newClient(t, base)
+		require.Equal(t, http.StatusOK, other.do(http.MethodPost, "/auth/login", map[string]any{"email": "bob@example.com", "password": "password123"}).Status)
+
+		wrong := bob.do(http.MethodPut, "/me/password", map[string]any{"currentPassword": "nope", "newPassword": "newpassword1", "confirmPassword": "newpassword1"})
+		assert.Equal(t, gateway.MsgUpdatePasswordFailed, wrong.Body["message"])
+
+		changed := bob.do(http.MethodPut, "/me/password", map[string]any{"currentPassword": "password123", "newPassword": "newpassword1", "confirmPassword": "newpassword1"})
+		require.Equal(t, http.StatusOK, changed.Status, changed.Body)
+
+		assert.Equal(t, http.StatusOK, bob.do(http.MethodGet, "/me", nil).Status)
+		assert.Equal(t, http.StatusUnauthorized, other.do(http.MethodGet, "/me", nil).Status)
+	})
+
+	t.Run("password reset", func(t *testing.T) {
+		assert.Equal(t, http.StatusAccepted, anonymous.do(http.MethodPost, "/auth/forgot-password", map[string]any{"email": "bob@example.com"}).Status)
+		assert.Equal(t, http.StatusAccepted, anonymous.do(http.MethodPost, "/auth/forgot-password", map[string]any{"email": "nobody@example.com"}).Status)
+
+		var mail sentMail
+
+		require.Eventually(t, func() bool {
+			var ok bool
+			mail, ok = box.find("bob@example.com", "reset-password?token=")
+
+			return ok
+		}, 5*time.Second, 50*time.Millisecond)
+
+		start := strings.Index(mail.Mail.Text, "http://localhost:8080/reset-password?token=")
+		link, err := url.Parse(strings.Fields(mail.Mail.Text[start:])[0])
+		require.NoError(t, err)
+
+		token := link.Query().Get("token")
+
+		mismatch := anonymous.do(http.MethodPost, "/auth/reset-password", map[string]any{"token": token, "newPassword": "resetpass1", "confirmPassword": "other"})
+		assert.Equal(t, gateway.MsgResetPasswordFailed, mismatch.Body["message"])
+
+		reset := anonymous.do(http.MethodPost, "/auth/reset-password", map[string]any{"token": token, "newPassword": "resetpass1", "confirmPassword": "resetpass1"})
+		require.Equal(t, http.StatusNoContent, reset.Status, reset.Body)
+
+		again := anonymous.do(http.MethodPost, "/auth/reset-password", map[string]any{"token": token, "newPassword": "resetpass1", "confirmPassword": "resetpass1"})
+		assert.Equal(t, gateway.MsgInvalidResetLink, again.Body["message"])
+
+		assert.Equal(t, http.StatusUnauthorized, bob.do(http.MethodGet, "/me", nil).Status)
+		assert.Equal(t, http.StatusOK, bob.do(http.MethodPost, "/auth/login", map[string]any{"email": "bob@example.com", "password": "resetpass1"}).Status)
+	})
+
+	t.Run("email change", func(t *testing.T) {
+		taken := alice.do(http.MethodPut, "/me/email", map[string]any{"email": "bob@example.com", "currentPassword": "password123"})
+		assert.Equal(t, gateway.MsgEmailTaken, taken.Body["message"])
+
+		changed := alice.do(http.MethodPut, "/me/email", map[string]any{"email": "alice@example.org", "currentPassword": "password123"})
+		require.Equal(t, http.StatusOK, changed.Status, changed.Body)
+		assert.Equal(t, "alice@example.org", changed.Body["email"])
+		require.Eventually(t, func() bool { _, ok := box.find("alice@example.com", "Alice"); return ok }, 5*time.Second, 50*time.Millisecond)
+	})
+
+	t.Run("rate limits", func(t *testing.T) {
+		var last response
+		for range 11 {
+			last = anonymous.do(http.MethodPost, "/auth/login", map[string]any{"email": "carol@example.com", "password": "wrong-password"})
+		}
+
+		assert.Equal(t, http.StatusTooManyRequests, last.Status)
+		assert.NotEmpty(t, last.Header.Get("Retry-After"))
+	})
+
+	t.Run("http errors", func(t *testing.T) {
+		request, err := http.NewRequestWithContext(context.Background(), http.MethodPost, base+"/auth/logout", strings.NewReader("a=b"))
+		require.NoError(t, err)
+
+		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+		result, err := http.DefaultClient.Do(request)
+		require.NoError(t, err)
+
+		_ = result.Body.Close()
+
+		assert.Equal(t, http.StatusForbidden, result.StatusCode)
+
+		missing := anonymous.do(http.MethodGet, "/nope", nil)
+		assert.Equal(t, http.StatusNotFound, missing.Status)
+		assert.Equal(t, "NOT_FOUND", missing.Body["code"])
+
+		wrongMethod := anonymous.do(http.MethodPut, "/posts", map[string]any{})
+		assert.Equal(t, http.StatusMethodNotAllowed, wrongMethod.Status)
+
+		assert.Equal(t, http.StatusBadRequest, anonymous.do(http.MethodGet, "/posts/not-a-uuid", nil).Status)
+	})
+
+	t.Run("delete account", func(t *testing.T) {
+		assert.Equal(t, http.StatusNoContent, alice.do(http.MethodDelete, "/me", nil).Status)
+		assert.Equal(t, http.StatusUnauthorized, alice.do(http.MethodGet, "/me", nil).Status)
+		assert.Equal(t, http.StatusNoContent, alice.do(http.MethodPost, "/auth/logout", nil).Status)
+	})
+}

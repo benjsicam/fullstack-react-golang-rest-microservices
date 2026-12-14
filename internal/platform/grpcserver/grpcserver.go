@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
@@ -54,6 +55,9 @@ func New(options Options, register func(*grpc.Server)) *grpc.Server {
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
 		grpc.ChainUnaryInterceptor(unaryInterceptor(options.Logger)),
 		grpc.ChainStreamInterceptor(streamInterceptor(options.Logger)),
+		// Clients reconnect every few minutes, so that the replicas an autoscaler adds get a share of the calls of
+		// clients that were already connected (a Kubernetes Service balances connections, not calls)
+		grpc.KeepaliveParams(keepalive.ServerParameters{MaxConnectionAge: 5 * time.Minute, MaxConnectionAgeGrace: 30 * time.Second}),
 	)
 
 	healthpb.RegisterHealthServer(server, health.NewServer(options.Health, options.Services...))

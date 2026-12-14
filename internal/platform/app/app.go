@@ -30,14 +30,22 @@ func (e Environment) IsDevelopment() bool { return e == Development }
 
 // Run calls run with a context that ends on SIGTERM or SIGINT, and exits with status 1 if it fails.
 func Run(logger *slog.Logger, run func(ctx context.Context) error) {
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
-	defer stop()
-
-	if err := run(ctx); err != nil && !errors.Is(err, context.Canceled) {
-		logger.Log(ctx, logging.LevelFatal, "Service failed", logging.Err(err))
-		stop()
+	if err := runUntilSignal(run); err != nil {
+		logger.Log(context.Background(), logging.LevelFatal, "Service failed", logging.Err(err))
 		os.Exit(1)
 	}
 
 	logger.Info("Service stopped")
+}
+
+// runUntilSignal calls run with a context that ends on SIGTERM or SIGINT.
+func runUntilSignal(run func(ctx context.Context) error) error {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
+
+	if err := run(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		return err
+	}
+
+	return nil
 }

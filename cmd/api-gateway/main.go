@@ -205,7 +205,7 @@ func healthcheck() {
 
 	client := &http.Client{Timeout: 3 * time.Second}
 
-	response, err := client.Get("http://127.0.0.1:" + port + "/healthz") //nolint:noctx // a one-off probe
+	response, err := client.Get("http://127.0.0.1:" + port + "/healthz") //nolint:noctx,gosec // a one-off probe of a fixed local address
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

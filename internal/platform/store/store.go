@@ -173,7 +173,7 @@ func (t *Table[T]) Count(ctx context.Context, where string) (int32, error) {
 
 	err = t.DB.QueryRow(ctx, "SELECT count(*) FROM "+t.Model.Table+" AS "+query.Alias+" WHERE "+condition, args.Values()...).Scan(&count)
 
-	return int32(min(count, 1<<31-1)), err //nolint:gosec // bounded above
+	return int32(min(count, 1<<31-1)), err
 }
 
 // Insert creates a record with a new id (a UUIDv7, which sorts by creation time) and these values. Nothing is
@@ -286,7 +286,7 @@ func (t *Table[T]) DeleteMany(ctx context.Context, where string) (int32, error) 
 		}
 
 		if len(batch) == 0 {
-			return int32(deleted), nil //nolint:gosec // at most the table's size
+			return int32(deleted), nil
 		}
 
 		// The filter again, with the ids: a record changed since it was looked up so that it no longer matches stays
@@ -310,7 +310,7 @@ func (t *Table[T]) DeleteMany(ctx context.Context, where string) (int32, error) 
 		}
 
 		if len(batch) < DeleteBatchSize {
-			return int32(deleted), nil //nolint:gosec // at most the table's size
+			return int32(deleted), nil
 		}
 	}
 }

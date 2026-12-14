@@ -35,14 +35,14 @@ k8s/
 
 ## Deploy
 
-The [Deploy workflow](../.github/workflows/deploy.yml) builds the images, pushes them to GitHub Container Registry and applies these overlays to dev, staging and prod after CI passes on `master`. The main [README](../README.md#continuous-delivery) lists the GitHub Environments and secrets it needs.
+The [Deploy workflow](../.github/workflows/deploy.yml) builds the images, pushes them to GitHub Container Registry and applies these overlays to dev, staging and prod after CI passes on `main`. The main [README](../README.md#continuous-delivery) lists the GitHub Environments and secrets it needs.
 
 To apply an overlay by hand:
 
 ```bash
 cd k8s/overlays/dev
 for f in secrets/*.env.example; do cp "$f" "${f%.example}"; done   # then fill in the values
-kustomize edit set image api-gateway=ghcr.io/benjsicam/full-stack-react-nestjs-rest-microservices/api-gateway:<commit sha>   # and the other images
+kustomize edit set image api-gateway=ghcr.io/benjsicam/fullstack-react-golang-rest-microservices/api-gateway:<commit sha>   # and the other images
 kubectl apply -k .
 ```
 
@@ -65,20 +65,20 @@ A `pgbouncer` Deployment ([PgBouncer](https://www.pgbouncer.org/) 1.26, `edoburu
 
 ```
 users-svc / posts-svc / comments-svc ──(queries)──> pgbouncer Service ──> Postgres (DB_DIRECT_HOST)
-                     └──────────(prisma migrate deploy, at startup)──────────┘
+                     └──────────(goose migrations, at startup)──────────┘
 ```
 
 * It reads the upstream address and credentials from the same `database` Secret (`DB_DIRECT_HOST`, `DB_DIRECT_PORT`, `DB_USERNAME`, `DB_PASSWORD`) and routes every database name to that server. Pool settings are in `base/pgbouncer/config.env`.
 * **Sizing.** Each PgBouncer pod opens at most `MAX_DB_CONNECTIONS` (30) server connections, so Postgres sees at most replicas × 30. Replicas are fixed per overlay (dev 1, staging 2, prod 3) rather than autoscaled, because adding poolers adds server connections. Keep replicas × `MAX_DB_CONNECTIONS` below the database's `max_connections`, with headroom for migrations and admin sessions. One PgBouncer process handles thousands of queries per second on a single core.
 * **Resiliency.** Service pods keep their connections to PgBouncer through a database restart or failover; queries queue for up to `QUERY_WAIT_TIMEOUT` (30 s) and server connections are recycled hourly (`SERVER_LIFETIME`) and re-resolve DNS every 30 s, so a moved endpoint is picked up. Readiness asks PgBouncer, not Postgres, so a database outage doesn't empty the Service.
-* **Rolling restarts.** PgBouncer 1.23+ shuts down gracefully on SIGTERM, waiting for clients to leave; the services' `pg` pools close idle connections after 10 s, and `terminationGracePeriodSeconds` is 60.
+* **Rolling restarts.** PgBouncer 1.23+ shuts down gracefully on SIGTERM, waiting for clients to leave; the services' pgx pools close idle connections, and `terminationGracePeriodSeconds` is 60.
 * **Network policy.** `pgbouncer-ingress` admits only users-svc, posts-svc and comments-svc on port 5432. Egress stays open, as the services still reach Postgres directly for migrations.
 * **TLS.** `SERVER_TLS_SSLMODE=prefer` encrypts the hop to Postgres when it offers TLS. Set `require` or `verify-full` (with a CA file mounted from a Secret) where your database enforces it.
 * Hardened like the services: UID 70 (`postgres` in the image), read-only root filesystem, no capabilities. The entrypoint renders `pgbouncer.ini` and `userlist.txt` into a memory-backed `emptyDir` at `/etc/pgbouncer`.
 
 ## Resources and autoscaling
 
-Starting requests, sized from what each service does (users-svc idles at about 55 MiB under a 256 MiB limit):
+Starting requests, sized from what each service does:
 
 | Service      | CPU request | Memory (request = limit) | VPA memory range | Replicas dev / stg / prod |
 |--------------|-------------|--------------------------|------------------|---------------------------|
@@ -94,18 +94,18 @@ The gateway gets the most CPU because it validates every request, verifies JWTs,
 
 **Horizontal and vertical scaling split by resource.** A VPA that changes CPU and memory requests fights an HPA that scales on CPU and memory utilization, because utilization is measured against those same requests: the VPA raises the request, utilization drops, the HPA removes pods, utilization climbs, and so on. So here:
 
-* The **HPA scales on CPU only** (65-75% of the request). Request-serving Node.js work is CPU bound, and CPU tracks load closely.
-* The **VPA controls memory only** (`controlledResources: [memory]`), in `InPlaceOrRecreate` mode. Memory is a poor HPA signal for Node.js anyway, since V8 doesn't hand freed heap back, so memory-based scale-down rarely happens.
+* The **HPA scales on CPU only** (65-75% of the request). Request-serving work (JSON, JWTs, bcrypt, gRPC) is CPU bound, and CPU tracks load closely.
+* The **VPA controls memory only** (`controlledResources: [memory]`), in `InPlaceOrRecreate` mode. Memory is a poor HPA signal for a garbage-collected runtime anyway: the heap grows toward its soft limit under load and shrinks lazily, so memory-based scale-down rarely happens.
 * CPU has a request and no limit, which avoids CFS throttling latency; memory has limit = request, and the VPA keeps that ratio.
-* `NODE_OPTIONS=--max-old-space-size-percentage=75` sizes the V8 heap from the container's memory limit. Without it Node picks a 259 MiB heap inside a 256 MiB container and gets OOM-killed instead of collecting garbage; with it the heap is 195 MiB and follows the VPA.
-* V8 sets its heap size at startup, so `resizePolicy` restarts the container (not the pod) on a memory resize; CPU resizes need no restart.
+* `GOMEMLIMIT` is the container's memory limit (from `resourceFieldRef`): the Go garbage collector works harder as the heap nears it instead of the container getting OOM-killed, and it follows the VPA. `GOMAXPROCS` follows the CPU limit on its own (Go 1.25+); with no CPU limit it uses the node's cores.
+* `GOMEMLIMIT` is read at startup, so `resizePolicy` restarts the container (not the pod) on a memory resize; CPU resizes need no restart.
 * HPA behavior scales up fast (double or +2 pods every 30 s) and down slowly (5-minute window, at most half the pods per minute).
 
 To see what the VPA would do to CPU as well without letting it act, add a second VPA with `updateMode: "Off"` and `controlledResources: [cpu]` pointing at the same Deployment, and read its recommendation.
 
 ## Hardening
 
-* Pods run as UID 1000 with a read-only root filesystem, no capabilities, no privilege escalation and the RuntimeDefault seccomp profile; namespaces enforce the `restricted` Pod Security Standard. `/tmp` is an `emptyDir`. Prisma's `migrate deploy` in the entrypoint works under these settings.
+* The Go services run as UID 65532 (`nonroot` of the distroless image, which has no shell or package manager) with a read-only root filesystem, no capabilities, no privilege escalation and the RuntimeDefault seccomp profile; namespaces enforce the `restricted` Pod Security Standard. `/tmp` is an `emptyDir`. The migrations are embedded in the binaries and need nothing on disk.
 * Service account tokens are not mounted; no workload talks to the API server.
 * Probes: a startup probe (up to 2 minutes, covering migrations), then liveness (`/healthz`, or gRPC health service `liveness`, which never touches the database) and readiness (`/readyz`, or the default gRPC health service, which checks the database).
 * Rolling updates never drop below the current replica count (`maxUnavailable: 0`), a `preStop` sleep lets endpoints drain, and a PodDisruptionBudget allows one pod at a time to be evicted.
@@ -114,5 +114,5 @@ To see what the VPA would do to CPU as well without letting it act, add a second
 
 ## Known limits
 
-* **gRPC load balancing.** The gateway keeps one long-lived HTTP/2 connection to each service's ClusterIP, so pods the HPA adds to a backend get no traffic from gateway pods that were already connected. Either run a mesh that balances per request (Istio, Linkerd, Cilium) or set `grpc.max_connection_age_ms` on the services' gRPC servers so clients reconnect periodically.
+* **gRPC load balancing.** The gateway keeps one long-lived HTTP/2 connection to each service's ClusterIP. The services' gRPC servers close connections after 5 minutes (`MaxConnectionAge`, with a 30-second grace), so the gateway reconnects and pods the HPA adds get their share within minutes. For per-call balancing, run a mesh (Istio, Linkerd, Cilium) or make the Services headless, which the gateway's `round_robin` policy then spreads calls over.
 * The gateway's `/readyz` fails when any backend is down, which takes every gateway pod out of rotation at once. That keeps errors explicit, but you may prefer readiness on the gateway alone and per-field errors for the failing backend.

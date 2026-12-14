@@ -12,8 +12,8 @@ import (
 
 	"github.com/caarlos0/env/v11"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/redis/go-redis/v9"
 	"github.com/redis/go-redis/extra/redisotel/v9"
+	"github.com/redis/go-redis/v9"
 	"google.golang.org/grpc"
 
 	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/app"
@@ -150,13 +150,17 @@ func RunDatabaseService(description DatabaseService) {
 func Healthcheck() {
 	config := Load[Config]()
 
-	ctx, cancel := context.WithTimeout(context.Background(), health.CheckTimeout+time.Second)
-	defer cancel()
-
-	if err := health.Probe(ctx, "127.0.0.1:"+config.GRPC.Port, ""); err != nil {
+	if err := probe(config.GRPC.Port); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+func probe(port string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), health.CheckTimeout+time.Second)
+	defer cancel()
+
+	return health.Probe(ctx, "127.0.0.1:"+port, "")
 }
 
 // Main runs the service, or its healthcheck command when the binary is called with "healthcheck".

@@ -50,7 +50,10 @@ func (ErrorCode) Schema(registry huma.Registry) *huma.Schema {
 // namedEnum registers an enum of strings as a schema of its own, and refers to it.
 func namedEnum(registry huma.Registry, name, description string, values []any) *huma.Schema {
 	if _, ok := registry.Map()[name]; !ok {
-		registry.Map()[name] = &huma.Schema{Type: huma.TypeString, Description: description, Enum: values}
+		schema := &huma.Schema{Type: huma.TypeString, Description: description, Enum: values}
+		// Validation reads the messages of a schema from its precomputed ones
+		schema.PrecomputeMessages()
+		registry.Map()[name] = schema
 	}
 
 	return &huma.Schema{Ref: "#/components/schemas/" + name}

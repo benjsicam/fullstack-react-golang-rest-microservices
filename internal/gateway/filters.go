@@ -370,11 +370,11 @@ func (p PageParams) query(where, orderBy string) (*commonv1.Query, error) {
 
 	switch {
 	case p.After != "":
-		q.PageSize, q.After = int32(p.First), p.After //nolint:gosec // at most MaxPageSize
+		q.PageSize, q.After = int32(p.First), p.After
 	case p.Before != "":
-		q.PageSize, q.Before = int32(p.Last), p.Before //nolint:gosec // at most MaxPageSize
+		q.PageSize, q.Before = int32(p.Last), p.Before
 	default:
-		q.PageSize = int32(p.First) //nolint:gosec // at most MaxPageSize
+		q.PageSize = int32(p.First)
 	}
 
 	return q, nil

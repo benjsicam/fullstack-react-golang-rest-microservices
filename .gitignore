@@ -41,3 +41,5 @@ coverage/
 # Local environment
 .env
 *.local
+bin/
+coverage.out

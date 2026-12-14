@@ -5,10 +5,11 @@ import (
 	"log/slog"
 
 	"context"
-	"github.com/redis/go-redis/v9"
 	"net/http"
 	"reflect"
 	"strconv"
+
+	"github.com/redis/go-redis/v9"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -161,7 +162,7 @@ func (g *Gateway) finishOpenAPI() {
 
 // OpenAPIDocument is the API's OpenAPI document, as JSON, built without any configuration or backend.
 func OpenAPIDocument() ([]byte, error) {
-	g, err := New(Config{
+	g, err := New(Config{ //nolint:gosec // placeholders: the document needs no secrets
 		Environment:        "production",
 		AccessTokenSecret:  "-",
 		RefreshTokenSecret: "-",

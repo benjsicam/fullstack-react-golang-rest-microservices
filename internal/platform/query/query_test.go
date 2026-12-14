@@ -209,3 +209,21 @@ func TestPaginate(t *testing.T) {
 	assert.Empty(t, page)
 	assert.Equal(t, query.PageInfo{}, info)
 }
+
+// Values are only ever bind parameters, and fields only the model's own columns: a filter cannot inject SQL.
+func TestInjection(t *testing.T) {
+	sql, args := where(t, `{"title":{"equals":"x'; DROP TABLE posts; --"}}`)
+	assert.Equal(t, `t."title" = $1::text`, sql)
+	assert.Equal(t, []any{"x'; DROP TABLE posts; --"}, args)
+
+	for _, raw := range []string{
+		`{"title\" = '' OR 1=1 --":{"equals":"x"}}`,
+		`{"title":{"equals; DROP TABLE posts":"x"}}`,
+		`{"version":{"equals":"1 OR 1=1"}}`,
+		`{"id":{"equals":"1' OR '1'='1"}}`,
+	} {
+		_, err := model.Where(raw, &query.Args{})
+		require.Error(t, err, raw)
+		assert.True(t, query.IsError(err), raw)
+	}
+}

@@ -28,7 +28,10 @@ func (a *NullableAge) UnmarshalJSON(data []byte) error {
 func (NullableAge) Schema(huma.Registry) *huma.Schema {
 	minimum := 0.0
 
-	return &huma.Schema{Type: huma.TypeInteger, Format: "int32", Minimum: &minimum, Nullable: true, Description: "null for none"}
+	schema := &huma.Schema{Type: huma.TypeInteger, Format: "int32", Minimum: &minimum, Nullable: true, Description: "null for none"}
+	schema.PrecomputeMessages()
+
+	return schema
 }
 
 // UpdateProfileInput is the fields of the profile to change.

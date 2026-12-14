@@ -335,7 +335,7 @@ func clearAuthCookies(w http.ResponseWriter, secure bool) {
 // setAuthCookie sets an auth cookie: HTTP only, so that scripts cannot read it; SameSite=Strict, so that browsers
 // never send it with a request from another site; and Secure in production, so that it only travels over HTTPS.
 func setAuthCookie(w http.ResponseWriter, name, value string, maxAge time.Duration, secure bool) {
-	cookie := &http.Cookie{
+	cookie := &http.Cookie{ //nolint:gosec // HttpOnly and SameSite always, Secure in production (HTTPS)
 		Name:     name,
 		Value:    value,
 		Path:     cookiePath,

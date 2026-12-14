@@ -90,7 +90,7 @@ func New(cfg Config, w io.Writer) *slog.Logger {
 
 	var handler slog.Handler
 	if cfg.IsPretty() {
-		handler = tint.NewHandler(w, &tint.Options{Level: level, ReplaceAttr: redact, TimeFormat: time.TimeOnly})
+		handler = tint.NewTextHandler(w, &tint.Options{Level: level, ReplaceAttr: redact, TimeFormat: time.TimeOnly})
 	} else {
 		handler = slog.NewJSONHandler(w, &slog.HandlerOptions{Level: level, ReplaceAttr: replaceJSON})
 	}

@@ -1,0 +1,8 @@
+.git
+.github
+web-app
+k8s
+docs
+api
+**/*_test.go
+*.md
