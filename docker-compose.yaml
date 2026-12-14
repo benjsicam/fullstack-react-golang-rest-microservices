@@ -371,7 +371,9 @@ services:
   cache:
     image: "redis:8.12-alpine"
     container_name: "redis-cache"
-    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    volumes:
+      - "cachedata:/data"
     networks:
       - "frontend"
     expose:
@@ -409,6 +411,7 @@ networks:
   mailerdomain:
 
 volumes:
+  cachedata:
   commentsdata:
   postsdata:
   usersdata:

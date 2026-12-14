@@ -9,6 +9,7 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	usersv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/users/v1"
+	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
 )
 
 // NullableAge is an age that a request may leave out (unchanged), set, or set to null (none).
@@ -210,6 +211,12 @@ func (g *Gateway) updateEmail(ctx context.Context, input *struct{ Body UpdateEma
 
 	previousEmail := user.GetEmail()
 
+	// Every session ends before the email changes, as after it: if Redis fails, the email stays as it was, rather than
+	// changing while stolen sessions carry on
+	if err := g.auth.RevokeSessions(ctx, user.GetId()); err != nil {
+		return nil, err
+	}
+
 	updated, err := g.updateUser(ctx, &usersv1.User{Id: user.GetId(), Email: input.Body.Email}, "email")
 	if isAlreadyExists(err) {
 		return nil, userInputError(MsgEmailTaken)
@@ -219,12 +226,13 @@ func (g *Gateway) updateEmail(ctx context.Context, input *struct{ Body UpdateEma
 		return nil, err
 	}
 
-	if err := g.limiter.Reset(ctx, Hit{PasswordCheckPerAccount, user.GetId()}); err != nil {
+	// Sessions first: a login that checked the old credentials while they were changing gets no lasting session
+	if err := g.revokeOtherSessions(ctx, user.GetId()); err != nil {
 		return nil, err
 	}
 
-	if err := g.revokeOtherSessions(ctx, user.GetId()); err != nil {
-		return nil, err
+	if err := g.limiter.Reset(ctx, Hit{PasswordCheckPerAccount, user.GetId()}); err != nil {
+		g.logger.ErrorContext(ctx, "Failed to clear the password checks of an account", logging.Err(err))
 	}
 
 	// Both addresses: the previous one so that its owner learns of a change they did not make
@@ -255,17 +263,24 @@ func (g *Gateway) updatePassword(ctx context.Context, input *struct{ Body Update
 		return nil, err
 	}
 
+	// Every session ends before the password changes, as after it: if Redis fails, the password stays as it was,
+	// rather than changing while stolen sessions carry on
+	if err := g.auth.RevokeSessions(ctx, user.GetId()); err != nil {
+		return nil, err
+	}
+
 	updated, err := g.updateUser(ctx, &usersv1.User{Id: user.GetId(), PasswordHash: hash}, "password_hash")
 	if err != nil {
 		return nil, err
 	}
 
-	if err := g.limiter.Reset(ctx, Hit{PasswordCheckPerAccount, user.GetId()}); err != nil {
+	// Sessions first: a login that checked the old credentials while they were changing gets no lasting session
+	if err := g.revokeOtherSessions(ctx, user.GetId()); err != nil {
 		return nil, err
 	}
 
-	if err := g.revokeOtherSessions(ctx, user.GetId()); err != nil {
-		return nil, err
+	if err := g.limiter.Reset(ctx, Hit{PasswordCheckPerAccount, user.GetId()}); err != nil {
+		g.logger.ErrorContext(ctx, "Failed to clear the password checks of an account", logging.Err(err))
 	}
 
 	g.mailer.Send(ctx, "password-changed", updated.GetEmail(), map[string]any{"name": updated.GetName()})
