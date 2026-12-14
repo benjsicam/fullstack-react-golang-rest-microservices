@@ -23,11 +23,12 @@ const (
 
 // The arguments of a query on a service's records.
 //
-// `where` and `order_by` are JSON, in the shape of Prisma Client's inputs, which the services translate to SQL for
-// their own fields only (an unknown field or filter is INVALID_ARGUMENT):
+// `where` and `order_by` are JSON in the shape of Prisma Client's inputs, with the REST API's field names (such as
+// authorId and createdAt). The services translate them to SQL for their own fields only: an unknown field or filter
+// is INVALID_ARGUMENT.
 //
 //	where:    {"AND":[{"title":{"contains":"go","mode":"insensitive"}},{"published":true}]}
-//	order_by: [{"createTime":"desc"}]
+//	order_by: [{"createdAt":"desc"}]
 type Query struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A JSON-encoded where input. Every record when empty.
