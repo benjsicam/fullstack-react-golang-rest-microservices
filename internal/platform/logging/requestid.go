@@ -5,6 +5,8 @@ import (
 	"regexp"
 
 	"github.com/google/uuid"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // RequestIDKey is the HTTP header and the gRPC metadata key that carry the id of a request between services.
@@ -25,8 +27,15 @@ func NewRequestID(value string) string {
 	return uuid.NewString()
 }
 
-// WithRequestID is a context of the request with this id: its log lines carry it, and so do the calls it makes.
+// RequestIDAttribute is the span attribute of the request id, to find a request's trace in the tracing backend from
+// the id a client quotes (every response carries it).
+const RequestIDAttribute = attribute.Key("app.request.id")
+
+// WithRequestID is a context of the request with this id: its log lines carry it, and so do the calls it makes and
+// the span of the request, if it is traced.
 func WithRequestID(ctx context.Context, id string) context.Context {
+	trace.SpanFromContext(ctx).SetAttributes(RequestIDAttribute.String(id))
+
 	return context.WithValue(ctx, requestIDKey{}, id)
 }
 

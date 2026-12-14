@@ -19,6 +19,7 @@ import (
 
 	"github.com/redis/go-redis/extra/redisotel/v9"
 	"github.com/redis/go-redis/v9"
+	"github.com/redis/go-redis/v9/maintnotifications"
 	"google.golang.org/grpc"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 
@@ -62,7 +63,9 @@ func main() {
 }
 
 func run(ctx context.Context, config gateway.Config, logger *slog.Logger) error {
-	shutdownTelemetry, err := telemetry.Setup(ctx, name, service.Version)
+	shutdownTelemetry, err := telemetry.Setup(ctx, telemetry.Options{
+		Service: name, Version: service.Version, Environment: string(config.Environment), Logger: logger,
+	})
 	if err != nil {
 		return err
 	}
@@ -77,11 +80,15 @@ func run(ctx context.Context, config gateway.Config, logger *slog.Logger) error 
 		ReadTimeout:  2 * time.Second,
 		WriteTimeout: 2 * time.Second,
 		MaxRetries:   1,
+		// CLIENT MAINT_NOTIFICATIONS is for Redis Enterprise and Redis Cloud: other servers reject it on every new
+		// connection, which shows up as a failed span in each trace that opens one
+		MaintNotificationsConfig: &maintnotifications.Config{Mode: maintnotifications.ModeDisabled},
 	})
 
 	defer func() { _ = client.Close() }()
 
-	if err := redisotel.InstrumentTracing(client); err != nil {
+	// Spans name the command, without its arguments: they hold refresh sessions and password reset tokens
+	if err := redisotel.InstrumentTracing(client, redisotel.WithDBStatement(false)); err != nil {
 		return err
 	}
 

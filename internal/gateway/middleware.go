@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/rs/cors"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
 )
@@ -131,6 +132,7 @@ func withRequest(logger *slog.Logger, trust TrustProxy, next http.Handler) http.
 				}
 
 				logger.ErrorContext(ctx, "Panic", slog.Any("panic", recovered), slog.String("stack", string(debug.Stack())))
+				trace.SpanFromContext(ctx).RecordError(fmt.Errorf("panic: %v", recovered), trace.WithStackTrace(true))
 
 				if rec.status == 0 {
 					writeError(rec, r, apiError(CodeInternalServerError, MsgUnexpected))
@@ -363,6 +365,16 @@ func (t TrustProxy) trusts(address string, hop int) bool {
 	addr = addr.Unmap()
 
 	return slices.ContainsFunc(t.prefixes, func(prefix netip.Prefix) bool { return prefix.Contains(addr) })
+}
+
+// TrustsPeer is whether the peer that sent the request (the nearest hop) is a trusted proxy.
+func (t TrustProxy) TrustsPeer(r *http.Request) bool {
+	peer, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		peer = r.RemoteAddr
+	}
+
+	return t.trusts(peer, 0)
 }
 
 // ClientIP is the client's address: walking from the peer back through X-Forwarded-For, the first address that is

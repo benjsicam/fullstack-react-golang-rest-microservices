@@ -13,6 +13,11 @@ resources:
   - namespace.yaml
   - ../../base
 
+# Jaeger, in memory, as the tracing backend of this environment (UI:
+# `kubectl -n dev port-forward svc/jaeger 16686`, then http://localhost:16686)
+components:
+  - ../../components/jaeger
+
 # Images are built and pushed to GitHub Container Registry by .github/workflows/deploy.yml,
 # tagged with the full commit SHA and "latest". The workflow pins every image to the
 # commit it deploys, for example:
@@ -77,6 +82,13 @@ patches:
   - target:
       kind: Deployment
       name: pgbouncer
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+  - target:
+      kind: Deployment
+      name: otel-collector
     patch: |-
       - op: replace
         path: /spec/replicas

@@ -17,6 +17,8 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/lock"
+
+	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/rpcerr"
 )
 
 // Config is the database connection, from DATABASE_URL and DIRECT_DATABASE_URL, or from the DB_* variables.
@@ -118,7 +120,12 @@ func Connect(ctx context.Context, connection string) (*pgxpool.Pool, string, err
 		return nil, "", fmt.Errorf("invalid database URL: %w", err)
 	}
 
-	config.ConnConfig.Tracer = otelpgx.NewTracer()
+	// Spans are named after the statement's operation (SELECT, INSERT, ...) and carry the statement (with its
+	// placeholders, never the values). Errors that are the caller's mistake (a taken email, invalid data), which the
+	// service answers with a 4xx-like status, do not mark the span as failed.
+	config.ConnConfig.Tracer = otelpgx.NewTracer(otelpgx.WithSpanErrorFilter(func(err error) bool {
+		return !rpcerr.IsClientError(rpcerr.FromError(err).Code())
+	}))
 
 	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {

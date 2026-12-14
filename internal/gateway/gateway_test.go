@@ -19,21 +19,27 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func newTestGateway(t *testing.T) (*Gateway, *miniredis.Miniredis) {
+func newTestGateway(t *testing.T, configure ...func(*Config)) (*Gateway, *miniredis.Miniredis) {
 	t.Helper()
 
 	store := miniredis.RunT(t)
 	client := redis.NewClient(&redis.Options{Addr: store.Addr()})
 	t.Cleanup(func() { _ = client.Close() })
 
-	g, err := New(Config{
+	config := Config{
 		Environment:        "test",
 		AccessTokenSecret:  "access",
 		RefreshTokenSecret: "refresh",
 		JWTIssuer:          "issuer",
 		JWTAudience:        "audience",
 		PasswordResetURL:   "https://blog.example.com/reset-password?lang=en",
-	}, slog.New(slog.DiscardHandler), client, Clients{})
+	}
+
+	for _, f := range configure {
+		f(&config)
+	}
+
+	g, err := New(config, slog.New(slog.DiscardHandler), client, Clients{})
 	require.NoError(t, err)
 
 	return g, store

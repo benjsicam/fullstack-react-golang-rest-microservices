@@ -6,18 +6,23 @@ Plain manifests composed with [Kustomize](https://kustomize.io/) (built into `ku
 k8s/
 ├── base/                     # environment-agnostic
 │   ├── kustomization.yaml
-│   ├── network-policies.yaml # default-deny ingress, then web app and gateway <- world, services <- gateway, pgbouncer <- db services
+│   ├── network-policies.yaml # default-deny ingress, then web app and gateway <- world, services <- gateway, pgbouncer <- db services,
+│   │                         # otel-collector <- the app's pods
+│   ├── telemetry.env         # OTEL_* settings of every Go service (collector address, sampler)
 │   ├── web-app/              # Deployment (nginx), Service, HTTPRoute (app host, /api -> api-gateway), HPA, PDB, ServiceAccount
 │   ├── api-gateway/          # Deployment, Service, HTTPRoute, HPA, VPA, PDB, ServiceAccount, config.env
 │   ├── users-svc/            # Deployment, Service, HPA, VPA, PDB, ServiceAccount, config.env
 │   ├── posts-svc/
 │   ├── comments-svc/
 │   ├── mailer-svc/
-│   └── pgbouncer/            # Deployment, Service, PDB, ServiceAccount, config.env
+│   ├── pgbouncer/            # Deployment, Service, PDB, ServiceAccount, config.env
+│   └── otel-collector/       # OpenTelemetry Collector: Deployment, Service, PDB, ServiceAccount, config.yaml
+├── components/
+│   └── jaeger/               # Jaeger v2, in memory (Deployment, Service, NetworkPolicy, config.yaml): dev and staging
 └── overlays/
-    ├── dev/                  # namespace dev,  1-3 replicas per service
-    ├── staging/              # namespace stg,  2-6 replicas
-    └── prod/                 # namespace prod, 3-20 replicas
+    ├── dev/                  # namespace dev,  1-3 replicas per service, Jaeger, every trace kept
+    ├── staging/              # namespace stg,  2-6 replicas, Jaeger, every trace kept
+    └── prod/                 # namespace prod, 3-20 replicas, 10% of traces, external Jaeger
         ├── kustomization.yaml  # namespace, images, secrets, patches
         ├── namespace.yaml      # Pod Security "restricted" enforced
         ├── hpa-patch.yaml      # replica bounds
@@ -76,6 +81,22 @@ users-svc / posts-svc / comments-svc ──(queries)──> pgbouncer Service �
 * **TLS.** `SERVER_TLS_SSLMODE=prefer` encrypts the hop to Postgres when it offers TLS. Set `require` or `verify-full` (with a CA file mounted from a Secret) where your database enforces it.
 * Hardened like the services: UID 70 (`postgres` in the image), read-only root filesystem, no capabilities. The entrypoint renders `pgbouncer.ini` and `userlist.txt` into a memory-backed `emptyDir` at `/etc/pgbouncer`.
 
+## Tracing
+
+Every Go service sends its spans over OTLP/gRPC to the `otel-collector` Service of its namespace (`base/telemetry.env`), and the collector forwards them to Jaeger. The main [README](../README.md#distributed-tracing) describes what is traced.
+
+```
+api-gateway, users-svc, posts-svc, comments-svc, mailer-svc ──OTLP──> otel-collector ──OTLP──> jaeger (dev, stg) / your Jaeger (prod)
+```
+
+* **Collector.** The Kubernetes distribution of the [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) (`otel/opentelemetry-collector-k8s`), as a stateless Deployment (gateway mode). Its pipeline, in `base/otel-collector/config.yaml`: `memory_limiter` (80% of the container's memory, with `GOMEMLIMIT` set to the limit), deletion of credential headers, then an OTLP exporter with batching, gzip, a sending queue and retries. Where it sends is `TRACES_ENDPOINT` in the `otel-collector` ConfigMap. Its own metrics (spans accepted, refused, dropped, queued) are on port 8888 for Prometheus; the NetworkPolicy keeps that port closed until you open it to your Prometheus.
+* **Resource attributes.** Each pod passes its name, UID, namespace, node, deployment and container to the SDK in `OTEL_RESOURCE_ATTRIBUTES` (downward API), so the collector needs no access to the Kubernetes API (no `k8sattributes` processor, no ClusterRole).
+* **Trusted trace context.** The gateway continues the trace context of requests from trusted proxies only (`TRUST_PROXY`, 1 hop here: the Gateway's data plane). If your Gateway implementation traces requests itself (Envoy Gateway, Istio), its span becomes the parent of the gateway's. If it passes a client's `traceparent` header through untouched, strip that header at the Gateway (an `HTTPRoute` `RequestHeaderModifier` filter) so clients cannot choose trace ids or force sampling.
+* **Sampling.** Head sampling in the services, `parentbased_traceidratio`: every trace in dev and staging, 10% in prod (`OTEL_TRACES_SAMPLER_ARG` in the overlay's `telemetry` ConfigMap). For tail sampling (keep every trace with an error or a slow span, sample the rest), add the `tail_sampling` processor; it needs every span of a trace on the same collector replica, so put a first tier of collectors with the `loadbalancing` exporter (routing by trace id) in front of it, or run one replica.
+* **Jaeger in dev and staging.** `components/jaeger` runs Jaeger v2 with in-memory storage: one replica, the latest 50,000 traces (`JAEGER_MAX_TRACES`), lost on restart. The UI is not exposed: `kubectl -n dev port-forward svc/jaeger 16686`, then http://localhost:16686. Spans reach it from the collector only (`jaeger-ingress` NetworkPolicy).
+* **Jaeger in prod.** Prod does not include the component: deploy Jaeger with durable storage (Elasticsearch, OpenSearch, Cassandra, or ClickHouse) with its [Helm chart](https://github.com/jaegertracing/helm-charts) or operator, usually in a namespace of its own shared by every app, and set `TRACES_ENDPOINT` in `overlays/prod/kustomization.yaml` to its OTLP gRPC receiver (`jaeger-collector.observability.svc.cluster.local:4317` there). Across the network, give the exporter TLS: set `TRACES_ENDPOINT_INSECURE=false` and mount the CA. Put the Jaeger UI behind your single sign-on: traces show the API's routes, timings and SQL.
+* **Another backend.** The services only speak OTLP to the collector: to send traces to Grafana Tempo, Honeycomb, Datadog or another OTLP-capable backend instead of (or as well as) Jaeger, change the collector's exporters.
+
 ## Resources and autoscaling
 
 Starting requests, sized from what each service does:
@@ -89,6 +110,8 @@ Starting requests, sized from what each service does:
 | comments-svc | 100m        | 256Mi                    | 192Mi - 768Mi    | 1-3 / 2-4 / 3-12          |
 | mailer-svc   | 50m         | 160Mi                    | 128Mi - 512Mi    | 1-2 / 2-3 / 2-4           |
 | pgbouncer    | 50m         | 64Mi (limit 128Mi)       | none             | 1 / 2 / 3 (fixed)         |
+| otel-collector | 100m      | 256Mi                    | none             | 1 / 2 / 2 (fixed)         |
+| jaeger       | 100m        | 1Gi                      | none             | 1 / 1 / none (fixed)      |
 
 The gateway gets the most CPU because it validates every request, verifies JWTs, hashes passwords with bcrypt and fans out to every service.
 
