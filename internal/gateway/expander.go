@@ -189,8 +189,9 @@ func (e *Expander) Comments(ctx context.Context, records []*commentsv1.Comment, 
 			author = &user
 		}
 
-		if posts != nil {
-			expanded := toPost(posts[record.GetPostId()], nil)
+		// A post unpublished since it was commented on is its author's alone again
+		if found, ok := posts[record.GetPostId()]; ok && isVisibleTo(found, requestUser(ctx)) {
+			expanded := toPost(found, nil)
 			post = &expanded
 		}
 

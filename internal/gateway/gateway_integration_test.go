@@ -279,6 +279,10 @@ func TestGateway(t *testing.T) {
 
 		assert.Equal(t, http.StatusBadRequest, anonymous.do(http.MethodGet, "/posts?unknown=1", nil).Status)
 
+		onDraft := bob.do(http.MethodPost, "/comments", map[string]any{"text": "Peek", "postId": draftID})
+		assert.Equal(t, http.StatusBadRequest, onDraft.Status)
+		assert.Equal(t, gateway.MsgPostNotFound, onDraft.Body["message"])
+
 		forbidden := bob.do(http.MethodPatch, "/posts/"+postID, map[string]any{"title": "Mine"})
 		assert.Equal(t, http.StatusForbidden, forbidden.Status)
 

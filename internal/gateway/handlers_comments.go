@@ -9,6 +9,8 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	commentsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/comments/v1"
+	postsv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/posts/v1"
+	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/logging"
 )
 
 // CreateCommentInput is a new comment.
@@ -188,6 +190,16 @@ func (g *Gateway) getComment(ctx context.Context, input *commentInput) (*comment
 }
 
 func (g *Gateway) createComment(ctx context.Context, input *createCommentInput) (*commentOutput, error) {
+	// Only on a post the user can see: a draft is its author's alone, and its comments would show it with expand=post
+	post, err := g.clients.Posts.GetPost(ctx, &postsv1.GetPostRequest{Id: input.Body.PostID})
+	if isNotFound(err) || (err == nil && !isVisibleTo(post.GetPost(), requestUser(ctx))) {
+		return nil, userInputError(MsgPostNotFound)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
 	response, err := g.clients.Comments.CreateComment(ctx, &commentsv1.CreateCommentRequest{
 		Text: input.Body.Text, PostId: input.Body.PostID, AuthorId: requestUser(ctx).GetId(),
 	})
@@ -195,8 +207,9 @@ func (g *Gateway) createComment(ctx context.Context, input *createCommentInput) 
 		return nil, err
 	}
 
+	// The comment is saved by then: a failure to announce it is logged, so that a retry does not post it twice
 	if err := g.bus.Publish(ctx, TopicCommentAdded, response.GetComment()); err != nil {
-		return nil, err
+		g.logger.ErrorContext(ctx, "Failed to announce a new comment", logging.Err(err))
 	}
 
 	comment, err := g.expander.Comment(ctx, response.GetComment(), input.Expand)

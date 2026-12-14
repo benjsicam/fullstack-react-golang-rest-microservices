@@ -201,10 +201,25 @@ func (g *Gateway) checkLogin(ctx context.Context, input LoginInput) (*usersv1.Us
 		return nil, 0, false, nil
 	}
 
+	// The token version first, and the password hash after it: a password reset ends every session once the password
+	// has changed, so a hash read before the change comes with a version the reset has already revoked.
 	version, err := g.auth.TokenVersion(ctx, user.GetId())
 	if err != nil {
 		return nil, 0, false, err
 	}
+
+	current, err := g.clients.Users.FindUser(ctx, &usersv1.FindUserRequest{Where: whereJSON(Where{"id": user.GetId()})})
+	if isNotFound(err) {
+		g.passwords.Compare(input.Password, g.passwords.Dummy())
+
+		return nil, 0, false, nil
+	}
+
+	if err != nil {
+		return nil, 0, false, err
+	}
+
+	user = current.GetUser()
 
 	return user, version, g.passwords.Compare(input.Password, user.GetPasswordHash()), nil
 }
