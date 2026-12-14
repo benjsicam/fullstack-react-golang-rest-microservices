@@ -1,0 +1,49 @@
+# The web app's host. Its pages and files come from web-app, and /api/... from
+# api-gateway's /... (the prefix is taken off): the API is on the app's own origin, so
+# the SameSite=Strict auth cookies go with every request and no CORS is needed. Event
+# streams (server-sent events) are long-lived responses: should the Gateway's
+# implementation end them after a request timeout, EventSource reconnects by itself.
+# Each overlay sets the hostname; keep the gateway's PASSWORD_RESET_URL on it.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web-app
+spec:
+  parentRefs:
+    - name: public
+      namespace: gateway-system
+      sectionName: https
+  hostnames:
+    - app.example.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - name: Strict-Transport-Security
+                value: max-age=31536000; includeSubDomains
+      backendRefs:
+        - name: api-gateway
+          port: 80
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - name: Strict-Transport-Security
+                value: max-age=31536000; includeSubDomains
+      backendRefs:
+        - name: web-app
+          port: 80

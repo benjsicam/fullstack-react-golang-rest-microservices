@@ -1,0 +1,120 @@
+syntax = "proto3";
+
+package blog.users.v1;
+
+import "blog/common/v1/query.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+// The accounts of the blog, and their credentials.
+service UserService {
+  // A page of users, without their password hash.
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  // A user, without the password hash. Read through the service's cache.
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+  // The users of these ids that exist, without their password hash. Read through the service's cache.
+  rpc BatchGetUsers(BatchGetUsersRequest) returns (BatchGetUsersResponse);
+  // The first user a filter matches, with the password hash (for sign-in and password checks). From the database.
+  rpc FindUser(FindUserRequest) returns (FindUserResponse);
+  rpc CountUsers(CountUsersRequest) returns (CountUsersResponse);
+  // ALREADY_EXISTS when the email has an account.
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+  // ALREADY_EXISTS when the new email has an account.
+  rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
+  // Deletes the users a filter (required) matches.
+  rpc DeleteUsers(DeleteUsersRequest) returns (DeleteUsersResponse);
+}
+
+message User {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  // The bcrypt hash of the password. Only FindUser returns it.
+  string password_hash = 4;
+  // None when unset.
+  optional int32 age = 5;
+  google.protobuf.Timestamp create_time = 6;
+  google.protobuf.Timestamp update_time = 7;
+  // Incremented by every update.
+  int32 version = 8;
+}
+
+message UserEdge {
+  User node = 1;
+  string cursor = 2;
+}
+
+message ListUsersRequest {
+  blog.common.v1.Query query = 1;
+}
+
+message ListUsersResponse {
+  repeated UserEdge edges = 1;
+  blog.common.v1.PageInfo page_info = 2;
+}
+
+message GetUserRequest {
+  string id = 1;
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
+message BatchGetUsersRequest {
+  repeated string ids = 1;
+}
+
+message BatchGetUsersResponse {
+  // In id order. Ids that have no user are left out.
+  repeated User users = 1;
+}
+
+message FindUserRequest {
+  // A JSON-encoded where input.
+  string where = 1;
+}
+
+message FindUserResponse {
+  User user = 1;
+}
+
+message CountUsersRequest {
+  // A JSON-encoded where input. Every user when empty.
+  string where = 1;
+}
+
+message CountUsersResponse {
+  int32 count = 1;
+}
+
+message CreateUserRequest {
+  string name = 1;
+  string email = 2;
+  string password_hash = 3;
+  optional int32 age = 4;
+}
+
+message CreateUserResponse {
+  User user = 1;
+}
+
+message UpdateUserRequest {
+  // The user, by id, with the new values of the fields of update_mask.
+  User user = 1;
+  // Of name, email, password_hash and age. An age in the mask but unset clears it.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateUserResponse {
+  User user = 1;
+}
+
+message DeleteUsersRequest {
+  // A JSON-encoded where input: required.
+  string where = 1;
+}
+
+message DeleteUsersResponse {
+  int32 count = 1;
+}

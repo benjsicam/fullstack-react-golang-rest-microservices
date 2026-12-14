@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package blog.posts.v1;
+
+import "blog/common/v1/query.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+// The posts of the blog.
+service PostService {
+  rpc ListPosts(ListPostsRequest) returns (ListPostsResponse);
+  // Read through the service's cache.
+  rpc GetPost(GetPostRequest) returns (GetPostResponse);
+  // The posts of these ids that exist. Read through the service's cache.
+  rpc BatchGetPosts(BatchGetPostsRequest) returns (BatchGetPostsResponse);
+  rpc CountPosts(CountPostsRequest) returns (CountPostsResponse);
+  rpc CreatePost(CreatePostRequest) returns (CreatePostResponse);
+  // Only the post's author may: PERMISSION_DENIED otherwise.
+  rpc UpdatePost(UpdatePostRequest) returns (UpdatePostResponse);
+  // Deletes the posts a filter (required) matches.
+  rpc DeletePosts(DeletePostsRequest) returns (DeletePostsResponse);
+}
+
+message Post {
+  string id = 1;
+  string title = 2;
+  string body = 3;
+  // Whether the post is out, or still a draft.
+  bool published = 4;
+  string author_id = 5;
+  google.protobuf.Timestamp create_time = 6;
+  google.protobuf.Timestamp update_time = 7;
+  int32 version = 8;
+}
+
+message PostEdge {
+  Post node = 1;
+  string cursor = 2;
+}
+
+message ListPostsRequest {
+  blog.common.v1.Query query = 1;
+}
+
+message ListPostsResponse {
+  repeated PostEdge edges = 1;
+  blog.common.v1.PageInfo page_info = 2;
+}
+
+message GetPostRequest {
+  string id = 1;
+}
+
+message GetPostResponse {
+  Post post = 1;
+}
+
+message BatchGetPostsRequest {
+  repeated string ids = 1;
+}
+
+message BatchGetPostsResponse {
+  // In id order. Ids that have no post are left out.
+  repeated Post posts = 1;
+}
+
+message CountPostsRequest {
+  string where = 1;
+}
+
+message CountPostsResponse {
+  int32 count = 1;
+}
+
+message CreatePostRequest {
+  string title = 1;
+  string body = 2;
+  bool published = 3;
+  string author_id = 4;
+}
+
+message CreatePostResponse {
+  Post post = 1;
+}
+
+message UpdatePostRequest {
+  // The post, by id, with the new values of the fields of update_mask (title, body, published).
+  Post post = 1;
+  google.protobuf.FieldMask update_mask = 2;
+  // The user making the change, who must be the post's author.
+  string actor_id = 3;
+}
+
+message UpdatePostResponse {
+  Post post = 1;
+}
+
+message DeletePostsRequest {
+  string where = 1;
+}
+
+message DeletePostsResponse {
+  int32 count = 1;
+}

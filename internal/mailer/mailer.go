@@ -1,0 +1,161 @@
+// Package mailer is the mailer microservice: it renders the blog's account emails and sends them over SMTP.
+package mailer
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/wneessen/go-mail"
+
+	mailerv1 "github.com/benjsicam/fullstack-react-golang-rest-microservices/gen/blog/mailer/v1"
+	"github.com/benjsicam/fullstack-react-golang-rest-microservices/internal/platform/rpcerr"
+)
+
+// Name is the service's name.
+const Name = "mailer-svc"
+
+// DefaultFrom is the sender of every mail, unless MAIL_FROM says otherwise.
+const DefaultFrom = `"REST Blog" <no-reply@localhost>`
+
+// The messages of the errors of SendMail.
+const (
+	MsgUnknownTemplate  = "Unknown template."
+	MsgInvalidRecipient = "The recipient must be one email address."
+)
+
+// SMTPConfig is the SMTP server, from SMTP_* and MAIL_FROM.
+type SMTPConfig struct {
+	Host string `env:"SMTP_HOST" envDefault:"localhost"`
+	// Port is 587 (STARTTLS), or 465 when Secure, unless set.
+	Port int `env:"SMTP_PORT"`
+	// Secure is TLS from the start (port 465). Otherwise STARTTLS, when the server offers it (port 587).
+	Secure bool `env:"SMTP_SECURE"`
+	// User and Password: none for a server that needs no login, such as a local relay or Mailpit.
+	User     string `env:"SMTP_USER"`
+	Password string `env:"SMTP_PASS"`
+	From     string `env:"MAIL_FROM"`
+}
+
+// Sender sends a rendered mail to one address.
+type Sender interface {
+	Send(ctx context.Context, to string, mail Rendered) error
+}
+
+// SMTPSender sends mails over SMTP.
+type SMTPSender struct {
+	config SMTPConfig
+	from   string
+}
+
+// NewSMTPSender checks the SMTP configuration: a port that is not one stops the service at startup, rather than send
+// to another port than the one configured.
+func NewSMTPSender(config SMTPConfig) (*SMTPSender, error) {
+	if config.Port == 0 {
+		config.Port = 587
+		if config.Secure {
+			config.Port = 465
+		}
+	}
+
+	if config.Port < 1 || config.Port > 65535 {
+		return nil, fmt.Errorf("SMTP_PORT must be a port number, not %d", config.Port)
+	}
+
+	from := config.From
+	if from == "" {
+		from = DefaultFrom
+	}
+
+	if err := mail.NewMsg().From(from); err != nil {
+		return nil, fmt.Errorf("MAIL_FROM is not an address: %w", err)
+	}
+
+	return &SMTPSender{config: config, from: from}, nil
+}
+
+func (s *SMTPSender) client() (*mail.Client, error) {
+	options := []mail.Option{mail.WithPort(s.config.Port), mail.WithTimeout(10 * time.Second)}
+
+	if s.config.Secure {
+		options = append(options, mail.WithSSL())
+	} else {
+		options = append(options, mail.WithTLSPolicy(mail.TLSOpportunistic))
+	}
+
+	if s.config.User != "" {
+		options = append(options, mail.WithSMTPAuth(mail.SMTPAuthAutoDiscover), mail.WithUsername(s.config.User), mail.WithPassword(s.config.Password))
+	}
+
+	return mail.NewClient(s.config.Host, options...)
+}
+
+// Send sends a mail.
+func (s *SMTPSender) Send(ctx context.Context, to string, rendered Rendered) error {
+	message := mail.NewMsg()
+
+	if err := message.From(s.from); err != nil {
+		return err
+	}
+
+	if err := message.To(to); err != nil {
+		return err
+	}
+
+	message.Subject(rendered.Subject)
+	message.SetBodyString(mail.TypeTextPlain, rendered.Text)
+	message.AddAlternativeString(mail.TypeTextHTML, rendered.HTML)
+
+	client, err := s.client()
+	if err != nil {
+		return err
+	}
+
+	return client.DialAndSendWithContext(ctx, message)
+}
+
+// Server is the MailerService.
+type Server struct {
+	mailerv1.UnimplementedMailerServiceServer
+
+	renderer *Renderer
+	sender   Sender
+	logger   *slog.Logger
+}
+
+// NewServer is the MailerService, sending with sender.
+func NewServer(renderer *Renderer, sender Sender, logger *slog.Logger) *Server {
+	return &Server{renderer: renderer, sender: sender, logger: logger}
+}
+
+// SendMail renders a template with its data and sends it to one address. Neither the address nor the data is logged:
+// they are personal, and the data can hold a password reset link.
+func (s *Server) SendMail(ctx context.Context, request *mailerv1.SendMailRequest) (*mailerv1.SendMailResponse, error) {
+	definition, ok := Templates[request.GetTemplate()]
+	if !ok {
+		return nil, rpcerr.InvalidArgument(MsgUnknownTemplate)
+	}
+
+	if !IsSingleAddress(request.GetTo()) {
+		return nil, rpcerr.InvalidArgument(MsgInvalidRecipient)
+	}
+
+	context, invalid := Context(definition, request.GetData().AsMap())
+	if invalid != "" {
+		return nil, rpcerr.InvalidArgument(fmt.Sprintf("The %s field is missing or invalid.", invalid))
+	}
+
+	rendered, err := s.renderer.Render(request.GetTemplate(), context)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.sender.Send(ctx, request.GetTo(), rendered); err != nil {
+		return nil, fmt.Errorf("sending %s: %w", request.GetTemplate(), err)
+	}
+
+	s.logger.InfoContext(ctx, "Mail sent", slog.String("template", request.GetTemplate()))
+
+	return &mailerv1.SendMailResponse{}, nil
+}

@@ -1,0 +1,3982 @@
+{
+  "components": {
+    "schemas": {
+      "BoolFilter": {
+        "additionalProperties": false,
+        "properties": {
+          "equals": {
+            "type": "boolean"
+          },
+          "not": {
+            "$ref": "#/components/schemas/BoolFilter"
+          }
+        },
+        "type": "object"
+      },
+      "Comment": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/PublicUser",
+            "description": "The author, with expand=author"
+          },
+          "authorId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "post": {
+            "$ref": "#/components/schemas/Post",
+            "description": "The post, with expand=post"
+          },
+          "postId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "authorId",
+          "postId",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "type": "object"
+      },
+      "CommentExpand": {
+        "enum": [
+          "author",
+          "post"
+        ],
+        "type": "string"
+      },
+      "CommentOrderByInput": {
+        "additionalProperties": false,
+        "properties": {
+          "authorId": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "id": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "postId": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "text": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "version": {
+            "$ref": "#/components/schemas/SortOrder"
+          }
+        },
+        "type": "object"
+      },
+      "CommentWhereInput": {
+        "additionalProperties": false,
+        "properties": {
+          "AND": {
+            "items": {
+              "$ref": "#/components/schemas/CommentWhereInput"
+            },
+            "type": "array"
+          },
+          "NOT": {
+            "items": {
+              "$ref": "#/components/schemas/CommentWhereInput"
+            },
+            "type": "array"
+          },
+          "OR": {
+            "items": {
+              "$ref": "#/components/schemas/CommentWhereInput"
+            },
+            "type": "array"
+          },
+          "authorId": {
+            "$ref": "#/components/schemas/UuidFilter"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/DateTimeFilter"
+          },
+          "id": {
+            "$ref": "#/components/schemas/UuidFilter"
+          },
+          "postId": {
+            "$ref": "#/components/schemas/UuidFilter"
+          },
+          "text": {
+            "$ref": "#/components/schemas/StringFilter"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/DateTimeFilter"
+          },
+          "version": {
+            "$ref": "#/components/schemas/IntFilter"
+          }
+        },
+        "type": "object"
+      },
+      "CommentsPage": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Comment"
+            },
+            "type": "array"
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "pageInfo"
+        ],
+        "type": "object"
+      },
+      "Count": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "type": "object"
+      },
+      "CreateCommentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "postId": {
+            "description": "The post to comment on",
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "postId"
+        ],
+        "type": "object"
+      },
+      "CreatePostInput": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "published"
+        ],
+        "type": "object"
+      },
+      "DateTimeFilter": {
+        "additionalProperties": false,
+        "properties": {
+          "equals": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "gt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "gte": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "in": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lte": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "not": {
+            "$ref": "#/components/schemas/DateTimeFilter"
+          },
+          "notIn": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Error": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "description": "What went wrong, for people: one message, or one per invalid field",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "requestId": {
+            "description": "The id of the request, to quote when reporting an unexpected error",
+            "type": "string"
+          },
+          "statusCode": {
+            "examples": [
+              400
+            ],
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "ErrorCode": {
+        "description": "What went wrong, for programs",
+        "enum": [
+          "BAD_REQUEST",
+          "BAD_USER_INPUT",
+          "CONFLICT",
+          "FORBIDDEN",
+          "INTERNAL_SERVER_ERROR",
+          "METHOD_NOT_ALLOWED",
+          "NOT_FOUND",
+          "PAYLOAD_TOO_LARGE",
+          "TOO_MANY_REQUESTS",
+          "UNAUTHENTICATED",
+          "UNSUPPORTED_MEDIA_TYPE"
+        ],
+        "type": "string"
+      },
+      "ForgotPasswordInput": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "format": "email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
+      "IntFilter": {
+        "additionalProperties": false,
+        "properties": {
+          "equals": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "gt": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "gte": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "in": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "lt": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lte": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "not": {
+            "$ref": "#/components/schemas/IntFilter"
+          },
+          "notIn": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Liveness": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "ok"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "LoginInput": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object"
+      },
+      "NestedStringFilter": {
+        "additionalProperties": false,
+        "properties": {
+          "contains": {
+            "type": "string"
+          },
+          "endsWith": {
+            "type": "string"
+          },
+          "equals": {
+            "type": "string"
+          },
+          "gt": {
+            "type": "string"
+          },
+          "gte": {
+            "type": "string"
+          },
+          "in": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "lte": {
+            "type": "string"
+          },
+          "not": {
+            "$ref": "#/components/schemas/NestedStringFilter"
+          },
+          "notIn": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "startsWith": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PageInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "endCursor": {
+            "description": "The cursor of the last record of the page",
+            "type": "string"
+          },
+          "hasNextPage": {
+            "type": "boolean"
+          },
+          "hasPreviousPage": {
+            "type": "boolean"
+          },
+          "startCursor": {
+            "description": "The cursor of the first record of the page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "startCursor",
+          "endCursor",
+          "hasNextPage",
+          "hasPreviousPage"
+        ],
+        "type": "object"
+      },
+      "Post": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/PublicUser",
+            "description": "The author, with expand=author"
+          },
+          "authorId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "published": {
+            "description": "Whether the post is out, or still a draft",
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "published",
+          "authorId",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "type": "object"
+      },
+      "PostExpand": {
+        "enum": [
+          "author"
+        ],
+        "type": "string"
+      },
+      "PostOrderByInput": {
+        "additionalProperties": false,
+        "properties": {
+          "authorId": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "body": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "id": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "published": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "title": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "version": {
+            "$ref": "#/components/schemas/SortOrder"
+          }
+        },
+        "type": "object"
+      },
+      "PostWhereInput": {
+        "additionalProperties": false,
+        "properties": {
+          "AND": {
+            "items": {
+              "$ref": "#/components/schemas/PostWhereInput"
+            },
+            "type": "array"
+          },
+          "NOT": {
+            "items": {
+              "$ref": "#/components/schemas/PostWhereInput"
+            },
+            "type": "array"
+          },
+          "OR": {
+            "items": {
+              "$ref": "#/components/schemas/PostWhereInput"
+            },
+            "type": "array"
+          },
+          "authorId": {
+            "$ref": "#/components/schemas/UuidFilter"
+          },
+          "body": {
+            "$ref": "#/components/schemas/StringFilter"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/DateTimeFilter"
+          },
+          "id": {
+            "$ref": "#/components/schemas/UuidFilter"
+          },
+          "published": {
+            "$ref": "#/components/schemas/BoolFilter"
+          },
+          "title": {
+            "$ref": "#/components/schemas/StringFilter"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/DateTimeFilter"
+          },
+          "version": {
+            "$ref": "#/components/schemas/IntFilter"
+          }
+        },
+        "type": "object"
+      },
+      "PostsPage": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Post"
+            },
+            "type": "array"
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "pageInfo"
+        ],
+        "type": "object"
+      },
+      "PublicUser": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "type": "object"
+      },
+      "QueryMode": {
+        "enum": [
+          "default",
+          "insensitive"
+        ],
+        "type": "string"
+      },
+      "Readiness": {
+        "additionalProperties": false,
+        "properties": {
+          "services": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The status of each microservice: UNKNOWN, SERVING, NOT_SERVING, SERVICE_UNKNOWN or UNREACHABLE",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "services"
+        ],
+        "type": "object"
+      },
+      "ResetPasswordInput": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "minLength": 8,
+            "type": "string"
+          },
+          "token": {
+            "description": "The token of the password reset link",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "newPassword",
+          "confirmPassword"
+        ],
+        "type": "object"
+      },
+      "SignupInput": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "description": "null for none",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "password": {
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "type": "object"
+      },
+      "SortOrder": {
+        "enum": [
+          "asc",
+          "desc"
+        ],
+        "type": "string"
+      },
+      "StringFilter": {
+        "additionalProperties": false,
+        "properties": {
+          "contains": {
+            "type": "string"
+          },
+          "endsWith": {
+            "type": "string"
+          },
+          "equals": {
+            "type": "string"
+          },
+          "gt": {
+            "type": "string"
+          },
+          "gte": {
+            "type": "string"
+          },
+          "in": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "lte": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/QueryMode"
+          },
+          "not": {
+            "$ref": "#/components/schemas/NestedStringFilter"
+          },
+          "notIn": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "startsWith": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateCommentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateEmailInput": {
+        "additionalProperties": false,
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "currentPassword"
+        ],
+        "type": "object"
+      },
+      "UpdatePasswordInput": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmPassword": {
+            "type": "string"
+          },
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword",
+          "confirmPassword"
+        ],
+        "type": "object"
+      },
+      "UpdatePostInput": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateProfileInput": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "description": "null for none",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "User": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "type": "object"
+      },
+      "UserOrderByInput": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "id": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "name": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "version": {
+            "$ref": "#/components/schemas/SortOrder"
+          }
+        },
+        "type": "object"
+      },
+      "UserWhereInput": {
+        "additionalProperties": false,
+        "properties": {
+          "AND": {
+            "items": {
+              "$ref": "#/components/schemas/UserWhereInput"
+            },
+            "type": "array"
+          },
+          "NOT": {
+            "items": {
+              "$ref": "#/components/schemas/UserWhereInput"
+            },
+            "type": "array"
+          },
+          "OR": {
+            "items": {
+              "$ref": "#/components/schemas/UserWhereInput"
+            },
+            "type": "array"
+          },
+          "age": {
+            "$ref": "#/components/schemas/IntFilter"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/DateTimeFilter"
+          },
+          "id": {
+            "$ref": "#/components/schemas/UuidFilter"
+          },
+          "name": {
+            "$ref": "#/components/schemas/StringFilter"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/DateTimeFilter"
+          },
+          "version": {
+            "$ref": "#/components/schemas/IntFilter"
+          }
+        },
+        "type": "object"
+      },
+      "UsersPage": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PublicUser"
+            },
+            "type": "array"
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "pageInfo"
+        ],
+        "type": "object"
+      },
+      "UuidFilter": {
+        "additionalProperties": false,
+        "properties": {
+          "equals": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "in": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "not": {
+            "$ref": "#/components/schemas/UuidFilter"
+          },
+          "notIn": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "access-token": {
+        "description": "Set by POST /auth/login and POST /auth/refresh",
+        "in": "cookie",
+        "name": "access-token",
+        "type": "apiKey"
+      },
+      "refresh-token": {
+        "description": "Set by POST /auth/login and POST /auth/refresh",
+        "in": "cookie",
+        "name": "refresh-token",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "The API of the blog: accounts, posts and comments, with live posts and comments over Server-Sent Events.\n\n- **Auth**: log in with `POST /auth/login`, which sets HTTP-only `access-token` and `refresh-token` cookies. On `401`, call `POST /auth/refresh` once, then retry.\n- **CSRF**: a request that changes data (`POST`, `PUT`, `PATCH`, `DELETE`) must be JSON (`content-type: application/json`) or carry an `x-csrf-protection` header.\n- **Lists** are paged with cursors (`first`/`after`, `last`/`before`, from `pageInfo`), and take `q` (a search), and `where` and `orderBy` as JSON, in the style of Prisma Client's filters.\n- **Errors** answer with an `Error` body: a `code` for programs, a `message` for people, and for unexpected errors the `requestId` to quote (also in every response's `x-request-id` header).",
+    "title": "REST Blog API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/auth/forgot-password": {
+      "post": {
+        "description": "Mails a link to reset the password, valid for 30 minutes, if the email has an account. The answer is the same either way.",
+        "operationId": "forgotPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many attempts: retry after the Retry-After header (TOO_MANY_REQUESTS)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "summary": "Ask for a password reset link",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "description": "Starts a session: sets the access token and refresh token cookies (HTTP only, SameSite=Strict).",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many attempts: retry after the Retry-After header (TOO_MANY_REQUESTS)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "summary": "Log in",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "description": "Ends the session of the refresh token cookie, so that a copy of it stops working, and clears the cookies.",
+        "operationId": "logout",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "summary": "Log out",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "description": "Replaces both cookies. A refresh token works once: one used a second time (a copy, possibly stolen) ends its session, and both holders must log in again.",
+        "operationId": "refresh",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many attempts: retry after the Retry-After header (TOO_MANY_REQUESTS)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "refresh-token": []
+          }
+        ],
+        "summary": "Refresh the session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "description": "Sets a new password with the token of a reset link, which then stops working, and ends every session of the account.",
+        "operationId": "resetPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many attempts: retry after the Retry-After header (TOO_MANY_REQUESTS)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "summary": "Reset the password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/signup": {
+      "post": {
+        "description": "Mails a welcome. Log in afterwards to start a session.",
+        "operationId": "signup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many attempts: retry after the Retry-After header (TOO_MANY_REQUESTS)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "summary": "Create an account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/comments": {
+      "get": {
+        "description": "A page of comments, searched by text with q.",
+        "operationId": "getComments",
+        "parameters": [
+          {
+            "description": "A case-insensitive search of the main text field (name, title or text)",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "A case-insensitive search of the main text field (name, title or text)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+            "explode": false,
+            "in": "query",
+            "name": "first",
+            "schema": {
+              "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page size, before before (which it needs), between 1 and 100",
+            "explode": false,
+            "in": "query",
+            "name": "last",
+            "schema": {
+              "description": "The page size, before before (which it needs), between 1 and 100",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Related records to embed in each comment",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each comment",
+              "items": {
+                "$ref": "#/components/schemas/CommentExpand"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentWhereInput"
+                }
+              }
+            },
+            "description": "A filter of the comments, as JSON, e.g. {\"text\":{\"contains\":\"thanks\"}}. Combined with q using AND.",
+            "explode": false,
+            "in": "query",
+            "name": "where"
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommentOrderByInput"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The order of the comments, as JSON, e.g. [{\"createdAt\":\"asc\"}]",
+            "explode": false,
+            "in": "query",
+            "name": "orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentsPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "summary": "List comments",
+        "tags": [
+          "comments"
+        ]
+      },
+      "post": {
+        "description": "Announced on the post's GET /posts/{id}/comments/events.",
+        "operationId": "createComment",
+        "parameters": [
+          {
+            "description": "Related records to embed in each comment",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each comment",
+              "items": {
+                "$ref": "#/components/schemas/CommentExpand"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comment"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Comment on a post",
+        "tags": [
+          "comments"
+        ]
+      }
+    },
+    "/comments/count": {
+      "get": {
+        "operationId": "getCommentCount",
+        "parameters": [
+          {
+            "description": "A case-insensitive search of the main text field (name, title or text)",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "A case-insensitive search of the main text field (name, title or text)",
+              "type": "string"
+            }
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentWhereInput"
+                }
+              }
+            },
+            "description": "A filter of the comments, as JSON, e.g. {\"text\":{\"contains\":\"thanks\"}}. Combined with q using AND.",
+            "explode": false,
+            "in": "query",
+            "name": "where"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Count"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "summary": "Count comments",
+        "tags": [
+          "comments"
+        ]
+      }
+    },
+    "/comments/{id}": {
+      "delete": {
+        "description": "Only its author may: the comment of another user is answered as not found.",
+        "operationId": "deleteComment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The record does not exist, or is not yours (NOT_FOUND)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete a comment",
+        "tags": [
+          "comments"
+        ]
+      },
+      "get": {
+        "operationId": "getComment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Related records to embed in each comment",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each comment",
+              "items": {
+                "$ref": "#/components/schemas/CommentExpand"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comment"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The record does not exist, or is not yours (NOT_FOUND)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "summary": "Get a comment",
+        "tags": [
+          "comments"
+        ]
+      },
+      "patch": {
+        "description": "Only its author may.",
+        "operationId": "updateComment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Related records to embed in each comment",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each comment",
+              "items": {
+                "$ref": "#/components/schemas/CommentExpand"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCommentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comment"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Another user's record, or a request that failed CSRF prevention (FORBIDDEN)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The record does not exist, or is not yours (NOT_FOUND)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Edit a comment",
+        "tags": [
+          "comments"
+        ]
+      }
+    },
+    "/healthz": {
+      "get": {
+        "description": "The gateway is up.",
+        "operationId": "healthz",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Liveness"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "summary": "Liveness",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/me": {
+      "delete": {
+        "operationId": "deleteAccount",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete the account",
+        "tags": [
+          "me"
+        ]
+      },
+      "get": {
+        "operationId": "getProfile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get the signed-in user",
+        "tags": [
+          "me"
+        ]
+      },
+      "patch": {
+        "description": "Changes the name or age, and mails the account the fields that changed.",
+        "operationId": "updateProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update the profile",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/me/email": {
+      "put": {
+        "description": "Checks the current password, then ends every session and access token of the account on every device, and gives this one new cookies. Mails the new address and the previous one.",
+        "operationId": "updateEmail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEmailInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many attempts: retry after the Retry-After header (TOO_MANY_REQUESTS)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Change the email",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/me/password": {
+      "put": {
+        "description": "Checks the current password, then ends every session and access token of the account on every device, and gives this one new cookies.",
+        "operationId": "updatePassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePasswordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many attempts: retry after the Retry-After header (TOO_MANY_REQUESTS)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Change the password",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/me/posts": {
+      "get": {
+        "description": "A page of their posts, drafts included.",
+        "operationId": "getMyPosts",
+        "parameters": [
+          {
+            "description": "A case-insensitive search of the main text field (name, title or text)",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "A case-insensitive search of the main text field (name, title or text)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+            "explode": false,
+            "in": "query",
+            "name": "first",
+            "schema": {
+              "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page size, before before (which it needs), between 1 and 100",
+            "explode": false,
+            "in": "query",
+            "name": "last",
+            "schema": {
+              "description": "The page size, before before (which it needs), between 1 and 100",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Related records to embed in each post",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each post",
+              "items": {
+                "$ref": "#/components/schemas/PostExpand"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostWhereInput"
+                }
+              }
+            },
+            "description": "A filter of the posts, as JSON, e.g. {\"published\":{\"equals\":true}}. Combined with q using AND.",
+            "explode": false,
+            "in": "query",
+            "name": "where"
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PostOrderByInput"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The order of the posts, as JSON, e.g. [{\"createdAt\":\"desc\"}]",
+            "explode": false,
+            "in": "query",
+            "name": "orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostsPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List the signed-in user's posts",
+        "tags": [
+          "posts",
+          "me"
+        ]
+      }
+    },
+    "/posts": {
+      "get": {
+        "description": "A page of the published posts, and the drafts of the signed-in user, searched by title with q. Filter with {\"published\":{\"equals\":true}} for the published ones only.",
+        "operationId": "getPosts",
+        "parameters": [
+          {
+            "description": "A case-insensitive search of the main text field (name, title or text)",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "A case-insensitive search of the main text field (name, title or text)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+            "explode": false,
+            "in": "query",
+            "name": "first",
+            "schema": {
+              "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page size, before before (which it needs), between 1 and 100",
+            "explode": false,
+            "in": "query",
+            "name": "last",
+            "schema": {
+              "description": "The page size, before before (which it needs), between 1 and 100",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Related records to embed in each post",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each post",
+              "items": {
+                "$ref": "#/components/schemas/PostExpand"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostWhereInput"
+                }
+              }
+            },
+            "description": "A filter of the posts, as JSON, e.g. {\"published\":{\"equals\":true}}. Combined with q using AND.",
+            "explode": false,
+            "in": "query",
+            "name": "where"
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PostOrderByInput"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The order of the posts, as JSON, e.g. [{\"createdAt\":\"desc\"}]",
+            "explode": false,
+            "in": "query",
+            "name": "orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostsPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {},
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List posts",
+        "tags": [
+          "posts"
+        ]
+      },
+      "post": {
+        "description": "A published post is announced on GET /posts/events.",
+        "operationId": "createPost",
+        "parameters": [
+          {
+            "description": "Related records to embed in each post",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each post",
+              "items": {
+                "$ref": "#/components/schemas/PostExpand"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePostInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Write a post",
+        "tags": [
+          "posts"
+        ]
+      }
+    },
+    "/posts/count": {
+      "get": {
+        "description": "Counts the published posts, and the drafts of the signed-in user.",
+        "operationId": "getPostCount",
+        "parameters": [
+          {
+            "description": "A case-insensitive search of the main text field (name, title or text)",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "A case-insensitive search of the main text field (name, title or text)",
+              "type": "string"
+            }
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostWhereInput"
+                }
+              }
+            },
+            "description": "A filter of the posts, as JSON, e.g. {\"published\":{\"equals\":true}}. Combined with q using AND.",
+            "explode": false,
+            "in": "query",
+            "name": "where"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Count"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {},
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Count posts",
+        "tags": [
+          "posts"
+        ]
+      }
+    },
+    "/posts/events": {
+      "get": {
+        "description": "Server-Sent Events: a `post-added` event, whose data is the Post as JSON, each time a post is published (created published, or a draft published). Read it with EventSource.",
+        "operationId": "streamPosts",
+        "parameters": [
+          {
+            "description": "Related records to embed in each post",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each post",
+              "items": {
+                "$ref": "#/components/schemas/PostExpand"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "description": "event: post-added\ndata: \u003cPost as JSON\u003e",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A stream of `post-added` events, whose data is a Post as JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "summary": "Stream new posts",
+        "tags": [
+          "posts"
+        ]
+      }
+    },
+    "/posts/{id}": {
+      "delete": {
+        "description": "Only its author may: the post of another user is answered as not found.",
+        "operationId": "deletePost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The record does not exist, or is not yours (NOT_FOUND)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete a post",
+        "tags": [
+          "posts"
+        ]
+      },
+      "get": {
+        "description": "A draft only for its author: anyone else gets 404.",
+        "operationId": "getPost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Related records to embed in each post",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each post",
+              "items": {
+                "$ref": "#/components/schemas/PostExpand"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The record does not exist, or is not yours (NOT_FOUND)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {},
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get a post",
+        "tags": [
+          "posts"
+        ]
+      },
+      "patch": {
+        "description": "Only its author may. A draft that this publishes is announced on GET /posts/events.",
+        "operationId": "updatePost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Related records to embed in each post",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each post",
+              "items": {
+                "$ref": "#/components/schemas/PostExpand"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePostInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Another user's record, or a request that failed CSRF prevention (FORBIDDEN)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The record does not exist, or is not yours (NOT_FOUND)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Edit a post",
+        "tags": [
+          "posts"
+        ]
+      }
+    },
+    "/posts/{id}/comments": {
+      "get": {
+        "operationId": "getPostComments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A case-insensitive search of the main text field (name, title or text)",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "A case-insensitive search of the main text field (name, title or text)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+            "explode": false,
+            "in": "query",
+            "name": "first",
+            "schema": {
+              "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page size, before before (which it needs), between 1 and 100",
+            "explode": false,
+            "in": "query",
+            "name": "last",
+            "schema": {
+              "description": "The page size, before before (which it needs), between 1 and 100",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Related records to embed in each comment",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each comment",
+              "items": {
+                "$ref": "#/components/schemas/CommentExpand"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentWhereInput"
+                }
+              }
+            },
+            "description": "A filter of the comments, as JSON, e.g. {\"text\":{\"contains\":\"thanks\"}}. Combined with q using AND.",
+            "explode": false,
+            "in": "query",
+            "name": "where"
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommentOrderByInput"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The order of the comments, as JSON, e.g. [{\"createdAt\":\"asc\"}]",
+            "explode": false,
+            "in": "query",
+            "name": "orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentsPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "summary": "List a post's comments",
+        "tags": [
+          "comments",
+          "posts"
+        ]
+      }
+    },
+    "/posts/{id}/comments/events": {
+      "get": {
+        "description": "Server-Sent Events: a `comment-added` event, whose data is the Comment as JSON, each time someone comments on the post. Read it with EventSource.",
+        "operationId": "streamPostComments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Related records to embed in each comment",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each comment",
+              "items": {
+                "$ref": "#/components/schemas/CommentExpand"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "description": "event: comment-added\ndata: \u003cComment as JSON\u003e",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A stream of `comment-added` events, whose data is a Comment as JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "summary": "Stream a post's new comments",
+        "tags": [
+          "comments",
+          "posts"
+        ]
+      }
+    },
+    "/readyz": {
+      "get": {
+        "description": "Every microservice reports SERVING.",
+        "operationId": "readyz",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            },
+            "description": "A microservice is not serving"
+          }
+        },
+        "summary": "Readiness",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/users": {
+      "get": {
+        "description": "A page of users, searched by name with q.",
+        "operationId": "getUsers",
+        "parameters": [
+          {
+            "description": "A case-insensitive search of the main text field (name, title or text)",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "A case-insensitive search of the main text field (name, title or text)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+            "explode": false,
+            "in": "query",
+            "name": "first",
+            "schema": {
+              "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page size, before before (which it needs), between 1 and 100",
+            "explode": false,
+            "in": "query",
+            "name": "last",
+            "schema": {
+              "description": "The page size, before before (which it needs), between 1 and 100",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserWhereInput"
+                }
+              }
+            },
+            "description": "A filter of the users, as JSON, e.g. {\"age\":{\"gte\":30}}. Combined with q using AND.",
+            "explode": false,
+            "in": "query",
+            "name": "where"
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserOrderByInput"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The order of the users, as JSON, e.g. [{\"createdAt\":\"desc\"}]",
+            "explode": false,
+            "in": "query",
+            "name": "orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsersPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List users",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/users/count": {
+      "get": {
+        "operationId": "getUserCount",
+        "parameters": [
+          {
+            "description": "A case-insensitive search of the main text field (name, title or text)",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "A case-insensitive search of the main text field (name, title or text)",
+              "type": "string"
+            }
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserWhereInput"
+                }
+              }
+            },
+            "description": "A filter of the users, as JSON, e.g. {\"age\":{\"gte\":30}}. Combined with q using AND.",
+            "explode": false,
+            "in": "query",
+            "name": "where"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Count"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Count users",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "description": "Their public profile: an email is shown to its owner only, on GET /me.",
+        "operationId": "getUser",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicUser"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The record does not exist, or is not yours (NOT_FOUND)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get a user",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/users/{id}/comments": {
+      "get": {
+        "operationId": "getUserComments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A case-insensitive search of the main text field (name, title or text)",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "A case-insensitive search of the main text field (name, title or text)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+            "explode": false,
+            "in": "query",
+            "name": "first",
+            "schema": {
+              "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page size, before before (which it needs), between 1 and 100",
+            "explode": false,
+            "in": "query",
+            "name": "last",
+            "schema": {
+              "description": "The page size, before before (which it needs), between 1 and 100",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Related records to embed in each comment",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each comment",
+              "items": {
+                "$ref": "#/components/schemas/CommentExpand"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentWhereInput"
+                }
+              }
+            },
+            "description": "A filter of the comments, as JSON, e.g. {\"text\":{\"contains\":\"thanks\"}}. Combined with q using AND.",
+            "explode": false,
+            "in": "query",
+            "name": "where"
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommentOrderByInput"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The order of the comments, as JSON, e.g. [{\"createdAt\":\"asc\"}]",
+            "explode": false,
+            "in": "query",
+            "name": "orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentsPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List a user's comments",
+        "tags": [
+          "comments",
+          "users"
+        ]
+      }
+    },
+    "/users/{id}/posts": {
+      "get": {
+        "description": "A page of the posts the user published, and their drafts too when they are the signed-in user.",
+        "operationId": "getUserPosts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A case-insensitive search of the main text field (name, title or text)",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "A case-insensitive search of the main text field (name, title or text)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+            "explode": false,
+            "in": "query",
+            "name": "first",
+            "schema": {
+              "description": "The page size, after after (or from the start), between 1 and 100 (25 by default). Not with last or before: a page goes one way",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page size, before before (which it needs), between 1 and 100",
+            "explode": false,
+            "in": "query",
+            "name": "last",
+            "schema": {
+              "description": "The page size, before before (which it needs), between 1 and 100",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "The page before this cursor (a previous page's pageInfo.startCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "The page after this cursor (a previous page's pageInfo.endCursor)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Related records to embed in each post",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "description": "Related records to embed in each post",
+              "items": {
+                "$ref": "#/components/schemas/PostExpand"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostWhereInput"
+                }
+              }
+            },
+            "description": "A filter of the posts, as JSON, e.g. {\"published\":{\"equals\":true}}. Combined with q using AND.",
+            "explode": false,
+            "in": "query",
+            "name": "where"
+          },
+          {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PostOrderByInput"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The order of the posts, as JSON, e.g. [{\"createdAt\":\"desc\"}]",
+            "explode": false,
+            "in": "query",
+            "name": "orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostsPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid input (BAD_USER_INPUT, BAD_REQUEST)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended (UNAUTHENTICATED)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List a user's posts",
+        "tags": [
+          "posts",
+          "users"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Accounts and sessions",
+      "name": "auth"
+    },
+    {
+      "description": "The signed-in user's account",
+      "name": "me"
+    },
+    {
+      "name": "users"
+    },
+    {
+      "name": "posts"
+    },
+    {
+      "name": "comments"
+    },
+    {
+      "description": "Probes",
+      "name": "health"
+    }
+  ]
+}

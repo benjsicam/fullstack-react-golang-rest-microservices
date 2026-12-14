@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package blog.comments.v1;
+
+import "blog/common/v1/query.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+// The comments on the posts of the blog.
+service CommentService {
+  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse);
+  // Read through the service's cache.
+  rpc GetComment(GetCommentRequest) returns (GetCommentResponse);
+  // The comments of these ids that exist. Read through the service's cache.
+  rpc BatchGetComments(BatchGetCommentsRequest) returns (BatchGetCommentsResponse);
+  rpc CountComments(CountCommentsRequest) returns (CountCommentsResponse);
+  rpc CreateComment(CreateCommentRequest) returns (CreateCommentResponse);
+  // Only the comment's author may: PERMISSION_DENIED otherwise.
+  rpc UpdateComment(UpdateCommentRequest) returns (UpdateCommentResponse);
+  // Deletes the comments a filter (required) matches.
+  rpc DeleteComments(DeleteCommentsRequest) returns (DeleteCommentsResponse);
+}
+
+message Comment {
+  string id = 1;
+  string text = 2;
+  string author_id = 3;
+  string post_id = 4;
+  google.protobuf.Timestamp create_time = 5;
+  google.protobuf.Timestamp update_time = 6;
+  int32 version = 7;
+}
+
+message CommentEdge {
+  Comment node = 1;
+  string cursor = 2;
+}
+
+message ListCommentsRequest {
+  blog.common.v1.Query query = 1;
+}
+
+message ListCommentsResponse {
+  repeated CommentEdge edges = 1;
+  blog.common.v1.PageInfo page_info = 2;
+}
+
+message GetCommentRequest {
+  string id = 1;
+}
+
+message GetCommentResponse {
+  Comment comment = 1;
+}
+
+message BatchGetCommentsRequest {
+  repeated string ids = 1;
+}
+
+message BatchGetCommentsResponse {
+  // In id order. Ids that have no comment are left out.
+  repeated Comment comments = 1;
+}
+
+message CountCommentsRequest {
+  string where = 1;
+}
+
+message CountCommentsResponse {
+  int32 count = 1;
+}
+
+message CreateCommentRequest {
+  string text = 1;
+  string author_id = 2;
+  string post_id = 3;
+}
+
+message CreateCommentResponse {
+  Comment comment = 1;
+}
+
+message UpdateCommentRequest {
+  // The comment, by id, with the new values of the fields of update_mask (text).
+  Comment comment = 1;
+  google.protobuf.FieldMask update_mask = 2;
+  // The user making the change, who must be the comment's author.
+  string actor_id = 3;
+}
+
+message UpdateCommentResponse {
+  Comment comment = 1;
+}
+
+message DeleteCommentsRequest {
+  string where = 1;
+}
+
+message DeleteCommentsResponse {
+  int32 count = 1;
+}

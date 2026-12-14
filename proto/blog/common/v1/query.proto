@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package blog.common.v1;
+
+// The arguments of a query on a service's records.
+//
+// `where` and `order_by` are JSON in the shape of Prisma Client's inputs, with the REST API's field names (such as
+// authorId and createdAt). The services translate them to SQL for their own fields only: an unknown field or filter
+// is INVALID_ARGUMENT.
+//
+//   where:    {"AND":[{"title":{"contains":"go","mode":"insensitive"}},{"published":true}]}
+//   order_by: [{"createdAt":"desc"}]
+message Query {
+  // A JSON-encoded where input. Every record when empty.
+  string where = 1;
+  // A JSON-encoded list of {"field":"asc"|"desc"}, one field per object. Records are ordered by id last.
+  string order_by = 2;
+  // The page size of a list: 25 when zero.
+  int32 page_size = 3;
+  // The page after this cursor (a previous page's end_cursor).
+  string after = 4;
+  // The page before this cursor (a previous page's start_cursor).
+  string before = 5;
+}
+
+// Where a page of a list stands, and the cursors to the pages around it.
+message PageInfo {
+  string start_cursor = 1;
+  string end_cursor = 2;
+  bool has_next_page = 3;
+  bool has_previous_page = 4;
+}
