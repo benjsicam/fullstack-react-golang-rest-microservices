@@ -25,14 +25,19 @@ const (
 )
 
 type Comment struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
-	AuthorId      string                 `protobuf:"bytes,3,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
-	PostId        string                 `protobuf:"bytes,4,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	UpdateTime    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
-	Version       int32                  `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Id         string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Text       string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	AuthorId   string                 `protobuf:"bytes,3,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
+	PostId     string                 `protobuf:"bytes,4,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	Version    int32                  `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
+	// Whether the post is a draft (unpublished), as posts-svc last said (see SetPostVisibility). The comments of a draft
+	// are its author's alone to read. False by default, so that a comment from before the field existed stays visible.
+	PostDraft bool `protobuf:"varint,8,opt,name=post_draft,json=postDraft,proto3" json:"post_draft,omitempty"`
+	// The post's author: a user of users-svc.
+	PostAuthorId  string `protobuf:"bytes,9,opt,name=post_author_id,json=postAuthorId,proto3" json:"post_author_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -114,6 +119,20 @@ func (x *Comment) GetVersion() int32 {
 		return x.Version
 	}
 	return 0
+}
+
+func (x *Comment) GetPostDraft() bool {
+	if x != nil {
+		return x.PostDraft
+	}
+	return false
+}
+
+func (x *Comment) GetPostAuthorId() string {
+	if x != nil {
+		return x.PostAuthorId
+	}
+	return ""
 }
 
 type CommentEdge struct {
@@ -530,10 +549,13 @@ func (x *CountCommentsResponse) GetCount() int32 {
 }
 
 type CreateCommentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
-	AuthorId      string                 `protobuf:"bytes,2,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
-	PostId        string                 `protobuf:"bytes,3,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Text     string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	AuthorId string                 `protobuf:"bytes,2,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
+	PostId   string                 `protobuf:"bytes,3,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
+	// The post as the caller found it: whether it is a draft, and its author.
+	PostDraft     bool   `protobuf:"varint,4,opt,name=post_draft,json=postDraft,proto3" json:"post_draft,omitempty"`
+	PostAuthorId  string `protobuf:"bytes,5,opt,name=post_author_id,json=postAuthorId,proto3" json:"post_author_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -585,6 +607,20 @@ func (x *CreateCommentRequest) GetAuthorId() string {
 func (x *CreateCommentRequest) GetPostId() string {
 	if x != nil {
 		return x.PostId
+	}
+	return ""
+}
+
+func (x *CreateCommentRequest) GetPostDraft() bool {
+	if x != nil {
+		return x.PostDraft
+	}
+	return false
+}
+
+func (x *CreateCommentRequest) GetPostAuthorId() string {
+	if x != nil {
+		return x.PostAuthorId
 	}
 	return ""
 }
@@ -827,11 +863,116 @@ func (x *DeleteCommentsResponse) GetCount() int32 {
 	return 0
 }
 
+type SetPostVisibilityRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PostId        string                 `protobuf:"bytes,1,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
+	PostDraft     bool                   `protobuf:"varint,2,opt,name=post_draft,json=postDraft,proto3" json:"post_draft,omitempty"`
+	PostAuthorId  string                 `protobuf:"bytes,3,opt,name=post_author_id,json=postAuthorId,proto3" json:"post_author_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetPostVisibilityRequest) Reset() {
+	*x = SetPostVisibilityRequest{}
+	mi := &file_blog_comments_v1_comments_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetPostVisibilityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetPostVisibilityRequest) ProtoMessage() {}
+
+func (x *SetPostVisibilityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_blog_comments_v1_comments_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetPostVisibilityRequest.ProtoReflect.Descriptor instead.
+func (*SetPostVisibilityRequest) Descriptor() ([]byte, []int) {
+	return file_blog_comments_v1_comments_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *SetPostVisibilityRequest) GetPostId() string {
+	if x != nil {
+		return x.PostId
+	}
+	return ""
+}
+
+func (x *SetPostVisibilityRequest) GetPostDraft() bool {
+	if x != nil {
+		return x.PostDraft
+	}
+	return false
+}
+
+func (x *SetPostVisibilityRequest) GetPostAuthorId() string {
+	if x != nil {
+		return x.PostAuthorId
+	}
+	return ""
+}
+
+type SetPostVisibilityResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// How many comments the post has.
+	Count         int32 `protobuf:"varint,1,opt,name=count,proto3" json:"count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetPostVisibilityResponse) Reset() {
+	*x = SetPostVisibilityResponse{}
+	mi := &file_blog_comments_v1_comments_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetPostVisibilityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetPostVisibilityResponse) ProtoMessage() {}
+
+func (x *SetPostVisibilityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_blog_comments_v1_comments_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetPostVisibilityResponse.ProtoReflect.Descriptor instead.
+func (*SetPostVisibilityResponse) Descriptor() ([]byte, []int) {
+	return file_blog_comments_v1_comments_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SetPostVisibilityResponse) GetCount() int32 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
 var File_blog_comments_v1_comments_proto protoreflect.FileDescriptor
 
 const file_blog_comments_v1_comments_proto_rawDesc = "" +
 	"\n" +
-	"\x1fblog/comments/v1/comments.proto\x12\x10blog.comments.v1\x1a\x1ablog/common/v1/query.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf7\x01\n" +
+	"\x1fblog/comments/v1/comments.proto\x12\x10blog.comments.v1\x1a\x1ablog/common/v1/query.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbc\x02\n" +
 	"\aComment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1b\n" +
@@ -841,7 +982,10 @@ const file_blog_comments_v1_comments_proto_rawDesc = "" +
 	"createTime\x12;\n" +
 	"\vupdate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"updateTime\x12\x18\n" +
-	"\aversion\x18\a \x01(\x05R\aversion\"T\n" +
+	"\aversion\x18\a \x01(\x05R\aversion\x12\x1d\n" +
+	"\n" +
+	"post_draft\x18\b \x01(\bR\tpostDraft\x12$\n" +
+	"\x0epost_author_id\x18\t \x01(\tR\fpostAuthorId\"T\n" +
 	"\vCommentEdge\x12-\n" +
 	"\x04node\x18\x01 \x01(\v2\x19.blog.comments.v1.CommentR\x04node\x12\x16\n" +
 	"\x06cursor\x18\x02 \x01(\tR\x06cursor\"B\n" +
@@ -861,11 +1005,14 @@ const file_blog_comments_v1_comments_proto_rawDesc = "" +
 	"\x14CountCommentsRequest\x12\x14\n" +
 	"\x05where\x18\x01 \x01(\tR\x05where\"-\n" +
 	"\x15CountCommentsResponse\x12\x14\n" +
-	"\x05count\x18\x01 \x01(\x05R\x05count\"`\n" +
+	"\x05count\x18\x01 \x01(\x05R\x05count\"\xa5\x01\n" +
 	"\x14CreateCommentRequest\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x1b\n" +
 	"\tauthor_id\x18\x02 \x01(\tR\bauthorId\x12\x17\n" +
-	"\apost_id\x18\x03 \x01(\tR\x06postId\"L\n" +
+	"\apost_id\x18\x03 \x01(\tR\x06postId\x12\x1d\n" +
+	"\n" +
+	"post_draft\x18\x04 \x01(\bR\tpostDraft\x12$\n" +
+	"\x0epost_author_id\x18\x05 \x01(\tR\fpostAuthorId\"L\n" +
 	"\x15CreateCommentResponse\x123\n" +
 	"\acomment\x18\x01 \x01(\v2\x19.blog.comments.v1.CommentR\acomment\"\xa3\x01\n" +
 	"\x14UpdateCommentRequest\x123\n" +
@@ -878,7 +1025,14 @@ const file_blog_comments_v1_comments_proto_rawDesc = "" +
 	"\x15DeleteCommentsRequest\x12\x14\n" +
 	"\x05where\x18\x01 \x01(\tR\x05where\".\n" +
 	"\x16DeleteCommentsResponse\x12\x14\n" +
-	"\x05count\x18\x01 \x01(\x05R\x05count2\xbe\x05\n" +
+	"\x05count\x18\x01 \x01(\x05R\x05count\"x\n" +
+	"\x18SetPostVisibilityRequest\x12\x17\n" +
+	"\apost_id\x18\x01 \x01(\tR\x06postId\x12\x1d\n" +
+	"\n" +
+	"post_draft\x18\x02 \x01(\bR\tpostDraft\x12$\n" +
+	"\x0epost_author_id\x18\x03 \x01(\tR\fpostAuthorId\"1\n" +
+	"\x19SetPostVisibilityResponse\x12\x14\n" +
+	"\x05count\x18\x01 \x01(\x05R\x05count2\xac\x06\n" +
 	"\x0eCommentService\x12]\n" +
 	"\fListComments\x12%.blog.comments.v1.ListCommentsRequest\x1a&.blog.comments.v1.ListCommentsResponse\x12W\n" +
 	"\n" +
@@ -887,7 +1041,8 @@ const file_blog_comments_v1_comments_proto_rawDesc = "" +
 	"\rCountComments\x12&.blog.comments.v1.CountCommentsRequest\x1a'.blog.comments.v1.CountCommentsResponse\x12`\n" +
 	"\rCreateComment\x12&.blog.comments.v1.CreateCommentRequest\x1a'.blog.comments.v1.CreateCommentResponse\x12`\n" +
 	"\rUpdateComment\x12&.blog.comments.v1.UpdateCommentRequest\x1a'.blog.comments.v1.UpdateCommentResponse\x12c\n" +
-	"\x0eDeleteComments\x12'.blog.comments.v1.DeleteCommentsRequest\x1a(.blog.comments.v1.DeleteCommentsResponseB\xdd\x01\n" +
+	"\x0eDeleteComments\x12'.blog.comments.v1.DeleteCommentsRequest\x1a(.blog.comments.v1.DeleteCommentsResponse\x12l\n" +
+	"\x11SetPostVisibility\x12*.blog.comments.v1.SetPostVisibilityRequest\x1a+.blog.comments.v1.SetPostVisibilityResponseB\xdd\x01\n" +
 	"\x14com.blog.comments.v1B\rCommentsProtoP\x01ZTgithub.com/benjsicam/react-golang-rest-microservices/gen/blog/comments/v1;commentsv1\xa2\x02\x03BCX\xaa\x02\x10Blog.Comments.V1\xca\x02\x10Blog\\Comments\\V1\xe2\x02\x1cBlog\\Comments\\V1\\GPBMetadata\xea\x02\x12Blog::Comments::V1b\x06proto3"
 
 var (
@@ -902,41 +1057,43 @@ func file_blog_comments_v1_comments_proto_rawDescGZIP() []byte {
 	return file_blog_comments_v1_comments_proto_rawDescData
 }
 
-var file_blog_comments_v1_comments_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_blog_comments_v1_comments_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_blog_comments_v1_comments_proto_goTypes = []any{
-	(*Comment)(nil),                  // 0: blog.comments.v1.Comment
-	(*CommentEdge)(nil),              // 1: blog.comments.v1.CommentEdge
-	(*ListCommentsRequest)(nil),      // 2: blog.comments.v1.ListCommentsRequest
-	(*ListCommentsResponse)(nil),     // 3: blog.comments.v1.ListCommentsResponse
-	(*GetCommentRequest)(nil),        // 4: blog.comments.v1.GetCommentRequest
-	(*GetCommentResponse)(nil),       // 5: blog.comments.v1.GetCommentResponse
-	(*BatchGetCommentsRequest)(nil),  // 6: blog.comments.v1.BatchGetCommentsRequest
-	(*BatchGetCommentsResponse)(nil), // 7: blog.comments.v1.BatchGetCommentsResponse
-	(*CountCommentsRequest)(nil),     // 8: blog.comments.v1.CountCommentsRequest
-	(*CountCommentsResponse)(nil),    // 9: blog.comments.v1.CountCommentsResponse
-	(*CreateCommentRequest)(nil),     // 10: blog.comments.v1.CreateCommentRequest
-	(*CreateCommentResponse)(nil),    // 11: blog.comments.v1.CreateCommentResponse
-	(*UpdateCommentRequest)(nil),     // 12: blog.comments.v1.UpdateCommentRequest
-	(*UpdateCommentResponse)(nil),    // 13: blog.comments.v1.UpdateCommentResponse
-	(*DeleteCommentsRequest)(nil),    // 14: blog.comments.v1.DeleteCommentsRequest
-	(*DeleteCommentsResponse)(nil),   // 15: blog.comments.v1.DeleteCommentsResponse
-	(*timestamppb.Timestamp)(nil),    // 16: google.protobuf.Timestamp
-	(*v1.Query)(nil),                 // 17: blog.common.v1.Query
-	(*v1.PageInfo)(nil),              // 18: blog.common.v1.PageInfo
-	(*fieldmaskpb.FieldMask)(nil),    // 19: google.protobuf.FieldMask
+	(*Comment)(nil),                   // 0: blog.comments.v1.Comment
+	(*CommentEdge)(nil),               // 1: blog.comments.v1.CommentEdge
+	(*ListCommentsRequest)(nil),       // 2: blog.comments.v1.ListCommentsRequest
+	(*ListCommentsResponse)(nil),      // 3: blog.comments.v1.ListCommentsResponse
+	(*GetCommentRequest)(nil),         // 4: blog.comments.v1.GetCommentRequest
+	(*GetCommentResponse)(nil),        // 5: blog.comments.v1.GetCommentResponse
+	(*BatchGetCommentsRequest)(nil),   // 6: blog.comments.v1.BatchGetCommentsRequest
+	(*BatchGetCommentsResponse)(nil),  // 7: blog.comments.v1.BatchGetCommentsResponse
+	(*CountCommentsRequest)(nil),      // 8: blog.comments.v1.CountCommentsRequest
+	(*CountCommentsResponse)(nil),     // 9: blog.comments.v1.CountCommentsResponse
+	(*CreateCommentRequest)(nil),      // 10: blog.comments.v1.CreateCommentRequest
+	(*CreateCommentResponse)(nil),     // 11: blog.comments.v1.CreateCommentResponse
+	(*UpdateCommentRequest)(nil),      // 12: blog.comments.v1.UpdateCommentRequest
+	(*UpdateCommentResponse)(nil),     // 13: blog.comments.v1.UpdateCommentResponse
+	(*DeleteCommentsRequest)(nil),     // 14: blog.comments.v1.DeleteCommentsRequest
+	(*DeleteCommentsResponse)(nil),    // 15: blog.comments.v1.DeleteCommentsResponse
+	(*SetPostVisibilityRequest)(nil),  // 16: blog.comments.v1.SetPostVisibilityRequest
+	(*SetPostVisibilityResponse)(nil), // 17: blog.comments.v1.SetPostVisibilityResponse
+	(*timestamppb.Timestamp)(nil),     // 18: google.protobuf.Timestamp
+	(*v1.Query)(nil),                  // 19: blog.common.v1.Query
+	(*v1.PageInfo)(nil),               // 20: blog.common.v1.PageInfo
+	(*fieldmaskpb.FieldMask)(nil),     // 21: google.protobuf.FieldMask
 }
 var file_blog_comments_v1_comments_proto_depIdxs = []int32{
-	16, // 0: blog.comments.v1.Comment.create_time:type_name -> google.protobuf.Timestamp
-	16, // 1: blog.comments.v1.Comment.update_time:type_name -> google.protobuf.Timestamp
+	18, // 0: blog.comments.v1.Comment.create_time:type_name -> google.protobuf.Timestamp
+	18, // 1: blog.comments.v1.Comment.update_time:type_name -> google.protobuf.Timestamp
 	0,  // 2: blog.comments.v1.CommentEdge.node:type_name -> blog.comments.v1.Comment
-	17, // 3: blog.comments.v1.ListCommentsRequest.query:type_name -> blog.common.v1.Query
+	19, // 3: blog.comments.v1.ListCommentsRequest.query:type_name -> blog.common.v1.Query
 	1,  // 4: blog.comments.v1.ListCommentsResponse.edges:type_name -> blog.comments.v1.CommentEdge
-	18, // 5: blog.comments.v1.ListCommentsResponse.page_info:type_name -> blog.common.v1.PageInfo
+	20, // 5: blog.comments.v1.ListCommentsResponse.page_info:type_name -> blog.common.v1.PageInfo
 	0,  // 6: blog.comments.v1.GetCommentResponse.comment:type_name -> blog.comments.v1.Comment
 	0,  // 7: blog.comments.v1.BatchGetCommentsResponse.comments:type_name -> blog.comments.v1.Comment
 	0,  // 8: blog.comments.v1.CreateCommentResponse.comment:type_name -> blog.comments.v1.Comment
 	0,  // 9: blog.comments.v1.UpdateCommentRequest.comment:type_name -> blog.comments.v1.Comment
-	19, // 10: blog.comments.v1.UpdateCommentRequest.update_mask:type_name -> google.protobuf.FieldMask
+	21, // 10: blog.comments.v1.UpdateCommentRequest.update_mask:type_name -> google.protobuf.FieldMask
 	0,  // 11: blog.comments.v1.UpdateCommentResponse.comment:type_name -> blog.comments.v1.Comment
 	2,  // 12: blog.comments.v1.CommentService.ListComments:input_type -> blog.comments.v1.ListCommentsRequest
 	4,  // 13: blog.comments.v1.CommentService.GetComment:input_type -> blog.comments.v1.GetCommentRequest
@@ -945,15 +1102,17 @@ var file_blog_comments_v1_comments_proto_depIdxs = []int32{
 	10, // 16: blog.comments.v1.CommentService.CreateComment:input_type -> blog.comments.v1.CreateCommentRequest
 	12, // 17: blog.comments.v1.CommentService.UpdateComment:input_type -> blog.comments.v1.UpdateCommentRequest
 	14, // 18: blog.comments.v1.CommentService.DeleteComments:input_type -> blog.comments.v1.DeleteCommentsRequest
-	3,  // 19: blog.comments.v1.CommentService.ListComments:output_type -> blog.comments.v1.ListCommentsResponse
-	5,  // 20: blog.comments.v1.CommentService.GetComment:output_type -> blog.comments.v1.GetCommentResponse
-	7,  // 21: blog.comments.v1.CommentService.BatchGetComments:output_type -> blog.comments.v1.BatchGetCommentsResponse
-	9,  // 22: blog.comments.v1.CommentService.CountComments:output_type -> blog.comments.v1.CountCommentsResponse
-	11, // 23: blog.comments.v1.CommentService.CreateComment:output_type -> blog.comments.v1.CreateCommentResponse
-	13, // 24: blog.comments.v1.CommentService.UpdateComment:output_type -> blog.comments.v1.UpdateCommentResponse
-	15, // 25: blog.comments.v1.CommentService.DeleteComments:output_type -> blog.comments.v1.DeleteCommentsResponse
-	19, // [19:26] is the sub-list for method output_type
-	12, // [12:19] is the sub-list for method input_type
+	16, // 19: blog.comments.v1.CommentService.SetPostVisibility:input_type -> blog.comments.v1.SetPostVisibilityRequest
+	3,  // 20: blog.comments.v1.CommentService.ListComments:output_type -> blog.comments.v1.ListCommentsResponse
+	5,  // 21: blog.comments.v1.CommentService.GetComment:output_type -> blog.comments.v1.GetCommentResponse
+	7,  // 22: blog.comments.v1.CommentService.BatchGetComments:output_type -> blog.comments.v1.BatchGetCommentsResponse
+	9,  // 23: blog.comments.v1.CommentService.CountComments:output_type -> blog.comments.v1.CountCommentsResponse
+	11, // 24: blog.comments.v1.CommentService.CreateComment:output_type -> blog.comments.v1.CreateCommentResponse
+	13, // 25: blog.comments.v1.CommentService.UpdateComment:output_type -> blog.comments.v1.UpdateCommentResponse
+	15, // 26: blog.comments.v1.CommentService.DeleteComments:output_type -> blog.comments.v1.DeleteCommentsResponse
+	17, // 27: blog.comments.v1.CommentService.SetPostVisibility:output_type -> blog.comments.v1.SetPostVisibilityResponse
+	20, // [20:28] is the sub-list for method output_type
+	12, // [12:20] is the sub-list for method input_type
 	12, // [12:12] is the sub-list for extension type_name
 	12, // [12:12] is the sub-list for extension extendee
 	0,  // [0:12] is the sub-list for field type_name
@@ -970,7 +1129,7 @@ func file_blog_comments_v1_comments_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_blog_comments_v1_comments_proto_rawDesc), len(file_blog_comments_v1_comments_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

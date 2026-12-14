@@ -19,8 +19,9 @@ import (
 	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/rpcerr"
 )
 
-// DeleteBatchSize is how many records DeleteMany looks up, uncaches and deletes at a time.
-const DeleteBatchSize = 1000
+// DeleteBatchSize is how many records DeleteMany and UpdateMany look up, uncache and change at a time. A variable, so
+// that tests can make batches small.
+var DeleteBatchSize = 1000 //nolint:gochecknoglobals // tests set it
 
 // DB is what the store needs of a pool of connections (pgxpool.Pool, or a transaction in tests).
 type DB interface {
@@ -316,6 +317,89 @@ func (t *Table[T]) DeleteMany(ctx context.Context, where string) (int32, error) 
 		if len(batch) < DeleteBatchSize {
 			return int32(deleted), nil
 		}
+	}
+}
+
+// UpdateMany sets these values on the records a where input (required) matches, and uncaches them. Unlike Update,
+// it leaves version and updated_at alone: it is for what the service keeps about other services' records, not a
+// change of the records themselves. It works in batches of DeleteBatchSize, as DeleteMany does, and returns how many
+// records matched, the count so far on an error.
+func (t *Table[T]) UpdateMany(ctx context.Context, where string, values ...Value) (int32, error) {
+	parsed, err := query.ParseWhere(where)
+	if err != nil {
+		return 0, err
+	}
+
+	if len(parsed) == 0 {
+		return 0, rpcerr.InvalidArgument(query.MsgWhereRequired)
+	}
+
+	var (
+		updated int64
+		after   string
+	)
+
+	for {
+		args := &query.Args{}
+
+		condition, err := t.Model.Condition(parsed, args)
+		if err != nil {
+			return int32(updated), err
+		}
+
+		// By id, after the last batch: the update does not take records out of what the filter matches, so the
+		// batches move on rather than find the same records again
+		if after != "" {
+			condition += " AND " + query.Alias + ".id > " + args.Add(after) + "::uuid"
+		}
+
+		rows, err := t.DB.Query(ctx, "SELECT "+query.Alias+".id::text FROM "+t.Model.Table+" AS "+query.Alias+" WHERE "+condition+
+			" ORDER BY "+query.Alias+".id LIMIT "+args.Add(DeleteBatchSize), args.Values()...)
+		if err != nil {
+			return int32(updated), err
+		}
+
+		batch, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return int32(updated), err
+		}
+
+		if len(batch) == 0 {
+			return int32(updated), nil
+		}
+
+		updateArgs := &query.Args{}
+		assignments := make([]string, len(values))
+
+		for i, value := range values {
+			assignments[i] = pgx.Identifier{value.Column}.Sanitize() + " = " + updateArgs.Add(value.Value)
+		}
+
+		// The filter again, with the ids: a record changed since it was looked up so that it no longer matches stays
+		// as it is, as in DeleteMany
+		updateCondition, err := t.Model.Condition(parsed, updateArgs)
+		if err != nil {
+			return int32(updated), err
+		}
+
+		sql := "UPDATE " + t.Model.Table + " AS " + query.Alias + " SET " + strings.Join(assignments, ", ") +
+			" WHERE " + updateCondition + " AND " + query.Alias + ".id = ANY(" + updateArgs.Add(batch) + "::uuid[])"
+
+		err = t.Cache.Write(ctx, batch, func(ctx context.Context) error {
+			tag, err := t.DB.Exec(ctx, sql, updateArgs.Values()...)
+			updated += tag.RowsAffected()
+
+			return err
+		})
+		if err != nil {
+			return int32(updated), err
+		}
+
+		if len(batch) < DeleteBatchSize {
+			return int32(updated), nil
+		}
+
+		after = batch[len(batch)-1]
 	}
 }
 

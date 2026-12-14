@@ -410,7 +410,7 @@ export interface paths {
         };
         /**
          * Stream a post's new comments
-         * @description Server-Sent Events: a `comment-added` event, whose data is the Comment as JSON, each time someone comments on the post. Read it with EventSource.
+         * @description Server-Sent Events: a `comment-added` event, whose data is the Comment as JSON, each time someone comments on the post. Read it with EventSource. The stream is public, so it leaves out comments on a draft, which only the post's author can read through the other endpoints.
          */
         get: operations["streamPostComments"];
         put?: never;
@@ -1188,6 +1188,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Not signed in, or the session has ended (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR) */
             500: {
                 headers: {
@@ -1285,6 +1294,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Not signed in, or the session has ended (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description An unexpected error, logged with the requestId (INTERNAL_SERVER_ERROR) */
             500: {
                 headers: {
@@ -1321,6 +1339,15 @@ export interface operations {
             };
             /** @description Invalid input (BAD_USER_INPUT, BAD_REQUEST) */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in, or the session has ended (UNAUTHENTICATED) */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2257,6 +2284,15 @@ export interface operations {
             };
             /** @description Invalid input (BAD_USER_INPUT, BAD_REQUEST) */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in, or the session has ended (UNAUTHENTICATED) */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
