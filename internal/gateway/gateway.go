@@ -92,15 +92,22 @@ func New(config Config, logger *slog.Logger, client redis.UniversalClient, clien
 
 	g.mux.HandleFunc("/", g.notFound)
 
-	var handler http.Handler = g.mux
+	// The span of a request is named after its route (GET /posts/{id}), which the mux finds below the middleware
+	handler := otelhttp.RouteMiddleware(g.mux)
 	handler = withListParams(handler)
 	handler = withCSRF(handler)
 	handler = withCORS(ParseOrigins(config.CORSOrigins), handler)
 	handler = securityHeaders(config.Environment.IsProduction(), handler)
 	handler = withRequest(logger, trust, handler)
-	g.handler = otelhttp.NewHandler(handler, "api-gateway", otelhttp.WithFilter(func(r *http.Request) bool {
-		return r.URL.Path != "/healthz" && r.URL.Path != "/readyz"
-	}))
+	g.handler = otelhttp.NewHandler(handler, "api-gateway",
+		otelhttp.WithRouteTracking(),
+		// Probes are not traced: they come every few seconds and say nothing about the users' requests
+		otelhttp.WithFilter(func(r *http.Request) bool { return r.URL.Path != "/healthz" && r.URL.Path != "/readyz" }),
+		// The trace context of a request continues the caller's trace only when it comes from a trusted proxy (the
+		// Gateway API's data plane, a mesh). From anyone else it starts a new trace, linked to the one it claims: a
+		// client must not pick the trace ids, nor force sampling, of the services' spans.
+		otelhttp.WithPublicEndpointFn(func(r *http.Request) bool { return !trust.TrustsPeer(r) }),
+	)
 
 	return g, nil
 }

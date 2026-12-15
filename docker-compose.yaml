@@ -1,3 +1,10 @@
+# Tracing settings shared by the Go services: they send their spans over OTLP to the
+# OpenTelemetry Collector, which forwards them to Jaeger (UI on http://localhost:16686).
+# Every request is sampled here; production samples a share of them (see k8s/README.md).
+x-otel-env: &otel-env
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+  OTEL_TRACES_SAMPLER: "parentbased_always_on"
+
 # PgBouncer settings shared by the per-domain poolers below. Transaction pooling lets
 # many client connections share a few Postgres server connections; pgx's prepared
 # statements work through it (PgBouncer 1.21+). Migrations bypass the pooler (DB_DIRECT_HOST).
@@ -39,6 +46,7 @@ services:
         SERVICE: "comments-svc"
     networks:
       - "frontend"
+      - "observability"
       - "backend"
       - "commentsdomain"
     expose:
@@ -49,6 +57,7 @@ services:
       entity-cache:
         condition: service_healthy
     environment:
+      <<: *otel-env
       APP_ENV: "test"
       GRPC_HOST: "0.0.0.0"
       GRPC_PORT: "50051"
@@ -83,6 +92,7 @@ services:
         SERVICE: "posts-svc"
     networks:
       - "frontend"
+      - "observability"
       - "backend"
       - "postsdomain"
     expose:
@@ -93,6 +103,7 @@ services:
       entity-cache:
         condition: service_healthy
     environment:
+      <<: *otel-env
       APP_ENV: "test"
       GRPC_HOST: "0.0.0.0"
       GRPC_PORT: "50051"
@@ -127,6 +138,7 @@ services:
         SERVICE: "users-svc"
     networks:
       - "frontend"
+      - "observability"
       - "backend"
       - "usersdomain"
     expose:
@@ -137,6 +149,7 @@ services:
       entity-cache:
         condition: service_healthy
     environment:
+      <<: *otel-env
       APP_ENV: "test"
       GRPC_HOST: "0.0.0.0"
       GRPC_PORT: "50051"
@@ -171,10 +184,12 @@ services:
         SERVICE: "mailer-svc"
     networks:
       - "frontend"
+      - "observability"
       - "mailerdomain"
     expose:
       - "50051"
     environment:
+      <<: *otel-env
       APP_ENV: "test"
       GRPC_HOST: "0.0.0.0"
       GRPC_PORT: "50051"
@@ -212,6 +227,7 @@ services:
         SERVICE: "api-gateway"
     networks:
       - "frontend"
+      - "observability"
     ports:
       - "3000:3000"
     depends_on:
@@ -226,6 +242,7 @@ services:
       mailer-svc:
         condition: service_healthy
     environment:
+      <<: *otel-env
       APP_ENV: "test"
       HTTP_PORT: "3000"
       JWT_ACCESSTOKEN_SECRET: "VtWeuJo5cPrH1gzvLX0HwPkcbVVeMkV0/a2JFeP3hGE="
@@ -268,6 +285,41 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: "on-failure"
+
+  # The OpenTelemetry Collector: receives the services' spans (OTLP on 4317/4318), scrubs and
+  # batches them, and exports them to Jaeger. Same configuration as in Kubernetes.
+  otel-collector:
+    image: "otel/opentelemetry-collector-k8s:0.167.0"
+    container_name: "otel-collector"
+    command: ["--config", "/etc/otelcol/config.yaml"]
+    volumes:
+      - "./k8s/base/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro"
+    environment:
+      TRACES_ENDPOINT: "jaeger:4317"
+    networks:
+      - "observability"
+    expose:
+      - "4317"
+      - "4318"
+    depends_on:
+      - "jaeger"
+    restart: "on-failure"
+
+  # Jaeger v2: stores the traces (in memory) and shows them on http://localhost:16686
+  jaeger:
+    image: "jaegertracing/jaeger:2.23.0"
+    container_name: "jaeger"
+    command: ["--config", "/etc/jaeger/config.yaml"]
+    volumes:
+      - "./k8s/components/jaeger/config.yaml:/etc/jaeger/config.yaml:ro"
+    networks:
+      - "observability"
+    expose:
+      - "4317"
+    ports:
+      # The UI and its query API: this machine only
+      - "127.0.0.1:16686:16686"
     restart: "on-failure"
 
   comments-pgbouncer:
@@ -404,6 +456,7 @@ services:
 
 networks:
   frontend:
+  observability:
   backend:
   commentsdomain:
   postsdomain:

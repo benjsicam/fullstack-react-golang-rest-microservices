@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/extra/redisotel/v9"
 	"github.com/redis/go-redis/v9"
+	"github.com/redis/go-redis/v9/maintnotifications"
 	"google.golang.org/grpc"
 
 	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/app"
@@ -97,7 +98,9 @@ func RunDatabaseService(description DatabaseService) {
 	logger := config.Logger(description.Name)
 
 	app.Run(logger, func(ctx context.Context) error {
-		shutdown, err := telemetry.Setup(ctx, description.Name, Version)
+		shutdown, err := telemetry.Setup(ctx, telemetry.Options{
+			Service: description.Name, Version: Version, Environment: string(config.Environment), Logger: logger,
+		})
 		if err != nil {
 			return err
 		}
@@ -124,11 +127,15 @@ func RunDatabaseService(description DatabaseService) {
 			ReadTimeout:  500 * time.Millisecond,
 			WriteTimeout: 500 * time.Millisecond,
 			MaxRetries:   -1,
+			// CLIENT MAINT_NOTIFICATIONS is for Redis Enterprise and Redis Cloud: other servers reject it on every new
+			// connection, which shows up as a failed span in each trace that opens one
+			MaintNotificationsConfig: &maintnotifications.Config{Mode: maintnotifications.ModeDisabled},
 		})
 
 		defer func() { _ = client.Close() }()
 
-		if err := redisotel.InstrumentTracing(client); err != nil {
+		// Spans name the command, without its arguments: the cached records hold personal data
+		if err := redisotel.InstrumentTracing(client, redisotel.WithDBStatement(false)); err != nil {
 			return err
 		}
 

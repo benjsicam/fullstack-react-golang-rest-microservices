@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: otel-collector
+      app.kubernetes.io/component: telemetry-collector
+    includeSelectors: true
+    includeTemplates: true
+
+resources:
+  - serviceaccount.yaml
+  - deployment.yaml
+  - service.yaml
+  - pdb.yaml
+
+configMapGenerator:
+  # The collector's pipeline (docker-compose.yaml mounts the same file)
+  - name: otel-collector-config
+    files:
+      - config.yaml
+  # Where the collector sends the traces: Jaeger's OTLP gRPC receiver. Overlays that run
+  # their own Jaeger (k8s/components/jaeger) keep this; prod points it at its tracing backend.
+  - name: otel-collector
+    literals:
+      - TRACES_ENDPOINT=jaeger:4317
+      - TRACES_ENDPOINT_INSECURE=true

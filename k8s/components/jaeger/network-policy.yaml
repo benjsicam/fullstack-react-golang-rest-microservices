@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jaeger-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: jaeger
+  policyTypes:
+    - Ingress
+  ingress:
+    # Spans come from the OpenTelemetry Collector only. The UI (16686) is reached with
+    # `kubectl port-forward`, which NetworkPolicy does not filter; add a rule for your ingress
+    # or an authenticating proxy if you expose it.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: otel-collector
+      ports:
+        - port: otlp-grpc
+          protocol: TCP
+        - port: otlp-http
+          protocol: TCP

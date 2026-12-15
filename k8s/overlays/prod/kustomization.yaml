@@ -50,6 +50,19 @@ configMapGenerator:
     behavior: merge
     literals:
       - PASSWORD_RESET_URL=https://app.example.com/reset-password
+  # Keep 10% of new traces (a request's trace is kept or dropped as a whole, across every
+  # service). Raise it while investigating; errors in dropped traces still reach the logs.
+  - name: telemetry
+    behavior: merge
+    literals:
+      - OTEL_TRACES_SAMPLER_ARG=0.1
+  # Production does not run the in-memory Jaeger of dev and staging: the collector sends its
+  # traces to a Jaeger with durable storage (Elasticsearch, OpenSearch, Cassandra or ClickHouse),
+  # deployed with its Helm chart or operator. Point this at its OTLP gRPC receiver.
+  - name: otel-collector
+    behavior: merge
+    literals:
+      - TRACES_ENDPOINT=jaeger-collector.observability.svc.cluster.local:4317
 
 secretGenerator:
   - name: database

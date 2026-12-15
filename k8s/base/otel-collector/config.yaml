@@ -1,0 +1,68 @@
+# OpenTelemetry Collector between the services and the tracing backend (Jaeger). The services
+# send their spans here over OTLP and never need to know where traces are stored: swapping or
+# adding a backend, scrubbing attributes or changing sampling is a change to this file only.
+# docker-compose.yaml mounts this same file.
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # First in the pipeline: refuses data (the services' exporters retry) before the collector
+  # runs out of memory. Percentages of the container's memory limit.
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  # Defense in depth: no instrumentation here records credentials, but a header captured by
+  # mistake must not reach the backend.
+  attributes/scrub:
+    actions:
+      - key: http.request.header.authorization
+        action: delete
+      - key: http.request.header.cookie
+        action: delete
+      - key: http.response.header.set-cookie
+        action: delete
+
+exporters:
+  otlp_grpc/traces:
+    # Jaeger's OTLP receiver (TRACES_ENDPOINT, such as jaeger:4317)
+    endpoint: ${env:TRACES_ENDPOINT}
+    tls:
+      # Inside the cluster (or the compose network). Mount a CA and drop this for a backend
+      # reached over the internet.
+      insecure: ${env:TRACES_ENDPOINT_INSECURE:-true}
+    compression: gzip
+    # Batches spans before sending, and holds them while the backend is unreachable
+    sending_queue:
+      batch: {}
+    retry_on_failure:
+      enabled: true
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/scrub]
+      exporters: [otlp_grpc/traces]
+  telemetry:
+    logs:
+      level: info
+    # The collector's own metrics (accepted, refused and dropped spans, queue size), for Prometheus
+    metrics:
+      level: normal
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 0.0.0.0
+                port: 8888

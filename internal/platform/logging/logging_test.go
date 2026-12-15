@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/logging"
 )
@@ -67,4 +68,29 @@ func TestRequestID(t *testing.T) {
 	assert.Len(t, logging.NewRequestID("has space"), 36)
 	assert.Len(t, logging.NewRequestID(strings.Repeat("a", 129)), 36)
 	assert.Empty(t, logging.RequestID(context.Background()))
+}
+
+func TestTraceContextInRecords(t *testing.T) {
+	var out bytes.Buffer
+
+	logger := logging.New(logging.Config{Service: "posts-svc", Format: "json"}, &out)
+
+	traceID, _ := trace.TraceIDFromHex("4bf92f3577b34da6a3ce929d0e0e4736")
+	spanID, _ := trace.SpanIDFromHex("00f067aa0ba902b7")
+	ctx := trace.ContextWithSpanContext(context.Background(), trace.NewSpanContext(trace.SpanContextConfig{
+		TraceID: traceID, SpanID: spanID, TraceFlags: trace.FlagsSampled,
+	}))
+
+	logger.InfoContext(ctx, "traced")
+
+	var line map[string]any
+	require.NoError(t, json.Unmarshal(out.Bytes(), &line))
+	assert.Equal(t, "4bf92f3577b34da6a3ce929d0e0e4736", line[logging.TraceIDKey])
+	assert.Equal(t, "00f067aa0ba902b7", line[logging.SpanIDKey])
+	assert.Equal(t, "01", line[logging.TraceFlagsKey])
+
+	out.Reset()
+	logger.InfoContext(context.Background(), "untraced")
+	require.NoError(t, json.Unmarshal(out.Bytes(), &line))
+	assert.NotContains(t, out.String(), logging.TraceIDKey)
 }

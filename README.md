@@ -8,7 +8,7 @@ A full-stack blogging app in one repository: a [React](https://react.dev/) web a
 - **REST API gateway**: code first with [Huma](https://huma.rocks/) on the standard library's `net/http`: the Go types of the operations are the single source of the request validation and the OpenAPI 3.1 document (Swagger UI included), with live updates over server-sent events, embedding of related records with one lookup per page, Prisma-style filtering and sorting, and cursor pagination.
 - **gRPC microservices**: users, posts, comments and mail, each its own binary with its own PostgreSQL database, behind [Protocol Buffers](https://protobuf.dev/) contracts managed with [buf](https://buf.build/).
 - **Security**: HTTP-only cookie auth with rotating refresh tokens, CSRF and CORS protection, Redis-backed rate limits, request validation and limits, and error masking.
-- **Operations**: structured JSON logs (`log/slog`) with request ids across services, [OpenTelemetry](https://opentelemetry.io/) tracing, gRPC and HTTP health checks, PgBouncer connection pooling and a Redis read cache.
+- **Operations**: structured JSON logs (`log/slog`) with request and trace ids across services, distributed tracing with [OpenTelemetry](https://opentelemetry.io/) through an OpenTelemetry Collector to [Jaeger](https://www.jaegertracing.io/), gRPC and HTTP health checks, PgBouncer connection pooling and a Redis read cache.
 - **Delivery**: unit tests and end-to-end integration tests against real PostgreSQL and Redis ([Testcontainers](https://golang.testcontainers.org/)), [golangci-lint](https://golangci-lint.run/), [GitHub Actions](https://github.com/features/actions) CI, distroless images, Docker Compose for local runs, and [Kustomize](https://kustomize.io/) manifests deployed to dev, staging and prod.
 
 ## Tech Stack
@@ -19,7 +19,7 @@ A full-stack blogging app in one repository: a [React](https://react.dev/) web a
 | API gateway | Go, [Huma v2](https://huma.rocks/) (code-first OpenAPI 3.1 and validation) on `net/http`, [golang-jwt](https://github.com/golang-jwt/jwt), [rs/cors](https://github.com/rs/cors), server-sent events |
 | Microservices | Go, [grpc-go](https://github.com/grpc/grpc-go), Protocol Buffers with [buf](https://buf.build/), [pgx](https://github.com/jackc/pgx), [goose](https://github.com/pressly/goose) (migrations), `html/template` and [go-mail](https://github.com/wneessen/go-mail) |
 | Data | [PostgreSQL](https://www.postgresql.org/), [PgBouncer](https://www.pgbouncer.org/), [Redis](https://redis.io/) with [go-redis](https://github.com/redis/go-redis) |
-| Observability | `log/slog` (JSON, or [tint](https://github.com/lmittmann/tint) for a terminal), OpenTelemetry traces over OTLP (HTTP, gRPC, pgx and Redis instrumented) |
+| Observability | `log/slog` (JSON, or [tint](https://github.com/lmittmann/tint) for a terminal), OpenTelemetry traces over OTLP (HTTP, gRPC, pgx, Redis and SMTP instrumented), the [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/), [Jaeger](https://www.jaegertracing.io/) v2 |
 | Tooling | [golangci-lint](https://golangci-lint.run/) v2, [govulncheck](https://go.dev/doc/security/vuln/), [testify](https://github.com/stretchr/testify), [Testcontainers](https://golang.testcontainers.org/), [miniredis](https://github.com/alicebob/miniredis), [caarlos0/env](https://github.com/caarlos0/env), GNU Make; ESLint and Vitest for the web app |
 | Delivery | Docker ([distroless](https://github.com/GoogleContainerTools/distroless) static images), Docker Compose, [Mailpit](https://mailpit.axllent.org), GitHub Actions, GitHub Container Registry, Kubernetes with Kustomize |
 
@@ -30,6 +30,7 @@ A full-stack blogging app in one repository: a [React](https://react.dev/) web a
 - [Architecture](#architecture)
 - [Layers](#layers)
 - [Logging, Tracing and Errors](#logging-tracing-and-errors)
+- [Distributed Tracing](#distributed-tracing)
 - [Health Checks](#health-checks)
 - [Testing](#testing)
 - [Deployment](#deployment)
@@ -50,6 +51,8 @@ A full-stack blogging app in one repository: a [React](https://react.dev/) web a
 2. The web app then runs on [http://localhost:8080](http://localhost:8080), the REST API on [http://localhost:3000](http://localhost:3000), and its documentation, Swagger UI, on [http://localhost:3000/docs](http://localhost:3000/docs), where every operation can be tried (log in with `POST /auth/login` first: the cookies then go with the other calls). The OpenAPI document itself is at [`/docs/openapi.json`](http://localhost:3000/docs/openapi.json) and [`/docs/openapi.yaml`](http://localhost:3000/docs/openapi.yaml), and committed as [`api/openapi.json`](api/openapi.json).
 
    Mailpit catches every email the app sends: read them on [http://localhost:8025](http://localhost:8025). Password reset links lead to the web app.
+
+   Jaeger shows the trace of every request, across the gateway and the microservices, on [http://localhost:16686](http://localhost:16686) (see [Distributed Tracing](#distributed-tracing)).
 
 3. To work on the web app with hot reload, keep the stack running and run `make web-install web-dev`: the Vite dev server on [http://localhost:5173](http://localhost:5173) forwards `/api` to the gateway on port 3000 (or `GATEWAY_URL`).
 
@@ -97,7 +100,8 @@ Run `make help` to list them.
 ├── gen/                     # Go code generated from proto/ by `make proto` (committed)
 ├── api/openapi.json         # The gateway's OpenAPI document (generated by `make openapi`, committed)
 ├── web-app/                 # React + Vite single-page app, served by nginx
-├── k8s/                     # Kustomize base and dev, staging and prod overlays
+├── k8s/                     # Kustomize base (with the OpenTelemetry Collector), a Jaeger component, and
+│                            # dev, staging and prod overlays
 ├── docs/                    # Diagrams
 ├── .github/workflows/       # CI, Kubernetes manifest checks and deployment
 ├── Dockerfile               # One multi-stage build for every Go service (--build-arg SERVICE=...)
@@ -255,7 +259,7 @@ users-svc, posts-svc and comments-svc cache their records by id in Redis, for `C
 
 ## Logging, Tracing and Errors
 
-Every service logs with `log/slog`: one JSON object per line on stdout, with the level, the time, the service's name, the host and the request id.
+Every service logs with `log/slog`: one JSON object per line on stdout, with the level, the time, the service's name, the host, the request id and, when the request is traced, its `trace_id`, `span_id` and `trace_flags`.
 
 | Variable | Values | Default |
 | --- | --- | --- |
@@ -263,15 +267,61 @@ Every service logs with `log/slog`: one JSON object per line on stdout, with the
 | `LOG_LEVEL` | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent` | `info` |
 | `LOG_FORMAT` | `json`, or `pretty` for a terminal | `pretty` when `APP_ENV=development`, `json` otherwise |
 | `GRPC_TIMEOUT_MS` (gateway) | Deadline of each call to a microservice, in milliseconds | `10000` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | An OTLP collector (and the other standard `OTEL_*` variables) | unset: no tracing |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | An OTLP endpoint, such as the OpenTelemetry Collector (and the other standard `OTEL_*` variables: see [Distributed Tracing](#distributed-tracing)) | unset: no spans exported |
 
 - **Request ids**: the gateway takes the id from an `X-Request-Id` header when it is usable (up to 128 letters, digits and `._:-`), or makes one, answers it in the `X-Request-Id` response header and sends it to the microservices in the `x-request-id` gRPC metadata, so every log line of a request, in every service, carries the same `requestId`.
-- **Tracing**: with `OTEL_EXPORTER_OTLP_ENDPOINT` set, every service exports OpenTelemetry traces, propagated over HTTP and gRPC (W3C Trace Context), with spans for HTTP requests, gRPC calls, SQL queries and Redis commands.
+- **Tracing**: with `OTEL_EXPORTER_OTLP_ENDPOINT` set, every service exports OpenTelemetry traces (see [Distributed Tracing](#distributed-tracing)), and every log line written while handling a request names its trace and span, so the logs of a trace and the trace of a log line are one search away.
 - **Gateway**: one line per HTTP request once it is answered (method, path, client address, status, duration), at `warn` for 4xx and `error` for 5xx; the health probes are not logged.
 - **Microservices**: one line per gRPC call (method, status, duration), at `debug` for health checks. Requests and responses are never logged.
 - **Redaction**: passwords, tokens, cookies and authorization headers are replaced with `[Redacted]` wherever they appear in a log line.
 - **Errors**: the microservices answer every error with a gRPC status (an invalid query `INVALID_ARGUMENT`, a missing record `NOT_FOUND`, a duplicate `ALREADY_EXISTS`, a missing related record `FAILED_PRECONDITION`, a serialization failure `ABORTED`, an unreachable database `UNAVAILABLE`, anything else `INTERNAL`), with their own messages, never the database's.
 - **Shutdown**: on `SIGTERM` the services stop taking requests, finish the ones in flight, and close their connections before exiting; a failure to start is logged at `fatal`, with exit status 1.
+
+## Distributed Tracing
+
+Every request is traced from the gateway to the database with [OpenTelemetry](https://opentelemetry.io/): one trace per request, across every service it reaches, viewed in [Jaeger](https://www.jaegertracing.io/).
+
+```text
+api-gateway ─┐
+users-svc   ─┤
+posts-svc   ─┼─(OTLP/gRPC)─> OpenTelemetry Collector ─(OTLP/gRPC)─> Jaeger (storage, query API, UI)
+comments-svc─┤                memory limit, scrubbing,
+mailer-svc  ─┘                batching, retries
+```
+
+**What is traced**
+
+| Where | Spans | Notes |
+| --- | --- | --- |
+| Gateway, HTTP | One server span per request, named after its route (`GET /posts/{id}`), with the method, route, status and the request id (`app.request.id`) | `otelhttp`. The probes (`/healthz`, `/readyz`) are not traced. |
+| gRPC, both ends | A client span in the gateway and a server span in the microservice for every call, with the method and status code | `otelgrpc` stats handlers. The trace context travels in the call's metadata (W3C `traceparent`). Health checks are not traced. Server errors record their cause on the span, which the caller's status hides. |
+| PostgreSQL | One span per query (`SELECT`, `INSERT`, ...) with the statement and its placeholders, never the values, plus the wait for a pooled connection | `otelpgx`. Errors that are the caller's mistake (a taken email, invalid data) do not mark the span as failed. |
+| Redis | One span per command or pipeline (`get`, `mget`, `evalsha`), in the gateway and the entity cache | `redisotel`, without the arguments: they hold sessions, reset tokens and cached personal data. |
+| Mail | `render <template>` and `smtp send` (server address and port) in mailer-svc | Never the recipient or the template's data. |
+
+Every span carries the service's resource: `service.name`, `service.version`, `service.namespace` (`blog`), `service.instance.id`, `deployment.environment.name` (`APP_ENV`), the host, the process and the container, and in Kubernetes the pod, its UID, the node, the namespace and the deployment (`OTEL_RESOURCE_ATTRIBUTES`, from the downward API).
+
+**Propagation.** W3C Trace Context and Baggage, over HTTP and gRPC. A request's trace context is continued only when it comes from a trusted proxy (`TRUST_PROXY`): from anyone else, the gateway starts a new trace and links it to the one the request claims, so clients cannot choose the trace ids or force sampling. The request id stays the handle a user quotes (`X-Request-Id`); search Jaeger by the `app.request.id` tag, or the logs by `requestId`, to find the trace.
+
+**Sampling.** Head sampling in the services, by the standard `OTEL_TRACES_SAMPLER` and `OTEL_TRACES_SAMPLER_ARG`: `parentbased_traceidratio`, so a trace is kept or dropped as a whole, in every service. Docker Compose, dev and staging keep every trace; prod keeps 10% (`k8s/overlays/prod`). Log lines name the trace even when it was not sampled (`trace_flags` `00`), which still ties together the lines of one request across services.
+
+**Configuration.** The standard OpenTelemetry variables:
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`) | Where spans go. Unset (and no `OTEL_TRACES_EXPORTER=otlp`, which exports to `localhost:4317`): none are recorded or exported, but trace context still flows from callers to the calls they make | unset |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc` or `http/protobuf` (port 4318) | `grpc` |
+| `OTEL_EXPORTER_OTLP_COMPRESSION`, `_HEADERS`, `_TIMEOUT`, `_INSECURE`, `_CERTIFICATE` | The exporter's connection | |
+| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | Sampling | `parentbased_always_on` |
+| `OTEL_BSP_*` | Batching in the services (queue size, batch size, delay) | SDK defaults |
+| `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES` | Override or add resource attributes | |
+| `OTEL_TRACES_EXPORTER=none` (or any list without `otlp`), `OTEL_SDK_DISABLED=true` | Turn export off | |
+
+The services send their spans in batches, in the background: a slow or missing collector never slows or fails a request (export errors are logged at `warn`), and the spans still in memory are flushed on shutdown, for up to 5 seconds.
+
+**The collector** ([k8s/base/otel-collector/config.yaml](k8s/base/otel-collector/config.yaml), which Docker Compose mounts too) stands between the services and the backend, so that changing backends, adding one, or changing what is kept is a change to its configuration, not to the services. It refuses data before it runs out of memory (`memory_limiter`; the services' exporters retry), deletes any credential header an instrumentation might capture, and batches, compresses and retries its exports to Jaeger.
+
+**Jaeger** v2 receives OTLP from the collector. Docker Compose, dev and staging run it with in-memory storage ([k8s/components/jaeger](k8s/components/jaeger)); prod sends to a Jaeger with durable storage (see [k8s/README.md](k8s/README.md#tracing)).
 
 ## Health Checks
 

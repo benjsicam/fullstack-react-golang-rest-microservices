@@ -1,11 +1,13 @@
 // Package grpcserver serves a service's gRPC API: with the id of each request in its context and logs, one log line
-// per call, panics recovered, errors turned into statuses (see rpcerr), OpenTelemetry tracing, the health service,
-// and server reflection outside production.
+// per call, panics recovered, errors turned into statuses (see rpcerr), OpenTelemetry tracing (a span per call, in
+// the caller's trace, with the request id and the causes of server errors), the health service, and server reflection
+// outside production.
 package grpcserver
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"runtime/debug"
@@ -13,6 +15,8 @@ import (
 	"time"
 
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc/filters"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
@@ -52,7 +56,9 @@ type Options struct {
 // New is a gRPC server with the services' interceptors and the health service. register adds the service's own.
 func New(options Options, register func(*grpc.Server)) *grpc.Server {
 	server := grpc.NewServer(
-		grpc.StatsHandler(otelgrpc.NewServerHandler()),
+		// A span per call, joined to the caller's trace (W3C Trace Context in the metadata). Health checks, which the
+		// kubelet and the gateway's readiness probe make every few seconds, would drown the traces that matter.
+		grpc.StatsHandler(otelgrpc.NewServerHandler(otelgrpc.WithFilter(filters.Not(filters.HealthCheck())))),
 		grpc.ChainUnaryInterceptor(unaryInterceptor(options.Logger)),
 		grpc.ChainStreamInterceptor(streamInterceptor(options.Logger)),
 		// Clients reconnect every few minutes, so that the replicas an autoscaler adds get a share of the calls of
@@ -126,13 +132,15 @@ func withRequestID(ctx context.Context) context.Context {
 func recovered(ctx context.Context, logger *slog.Logger, method string, err *error) {
 	if value := recover(); value != nil {
 		logger.ErrorContext(ctx, "Call panicked", slog.String("method", method), slog.Any("panic", value), slog.String("stack", string(debug.Stack())))
+		// The span gets the panic itself: finish only sees the INTERNAL status that replaces it
+		trace.SpanFromContext(ctx).RecordError(fmt.Errorf("panic: %v", value), trace.WithStackTrace(true))
 		*err = status.Error(codes.Internal, rpcerr.MsgInternal)
 	}
 }
 
 // finish turns err into a status, and logs the call: at "debug" for health checks, "warn" for the caller's mistakes
-// and "error", with the original error, for anything else. Requests and responses are never logged: they hold
-// personal data.
+// and "error", with the original error, for anything else, which the call's span records too (the status the caller
+// gets hides it). Requests and responses are never logged: they hold personal data.
 func finish(ctx context.Context, logger *slog.Logger, method string, start time.Time, err error) error {
 	s := rpcerr.FromError(err)
 	code := s.Code()
@@ -154,6 +162,8 @@ func finish(ctx context.Context, logger *slog.Logger, method string, start time.
 	default:
 		level = slog.LevelError
 		attrs = append(attrs, logging.Err(err))
+
+		trace.SpanFromContext(ctx).RecordError(err)
 	}
 
 	logger.LogAttrs(ctx, level, "gRPC call", attrs...)

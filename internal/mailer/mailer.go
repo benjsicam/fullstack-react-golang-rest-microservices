@@ -5,9 +5,16 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/wneessen/go-mail"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
+	"go.opentelemetry.io/otel/trace"
 
 	mailerv1 "github.com/benjsicam/react-golang-rest-microservices/gen/blog/mailer/v1"
 	"github.com/benjsicam/react-golang-rest-microservices/internal/platform/rpcerr"
@@ -15,6 +22,13 @@ import (
 
 // Name is the service's name.
 const Name = "mailer-svc"
+
+// tracer makes the spans of rendering and sending, within the span of the SendMail call. They never carry the
+// address or the data: those are personal, and the data can hold a password reset link.
+var tracer = otel.Tracer("github.com/benjsicam/react-golang-rest-microservices/internal/mailer")
+
+// templateAttribute is the span attribute of the template of a mail.
+const templateAttribute = attribute.Key("app.mail.template")
 
 // DefaultFrom is the sender of every mail, unless MAIL_FROM says otherwise.
 const DefaultFrom = `"REST Blog" <no-reply@localhost>`
@@ -107,13 +121,53 @@ func (s *SMTPSender) Send(ctx context.Context, to string, rendered Rendered) err
 	message.SetBodyString(mail.TypeTextPlain, rendered.Text)
 	message.AddAlternativeString(mail.TypeTextHTML, rendered.HTML)
 
+	ctx, span := tracer.Start(ctx, "smtp send", trace.WithSpanKind(trace.SpanKindClient), trace.WithAttributes(
+		semconv.ServerAddress(s.config.Host),
+		semconv.ServerPort(s.config.Port),
+		semconv.NetworkProtocolName("smtp"),
+	))
+	defer span.End()
+
 	client, err := s.client()
-	if err != nil {
-		return err
+	if err == nil {
+		err = client.DialAndSendWithContext(ctx, message)
 	}
 
-	return client.DialAndSendWithContext(ctx, message)
+	if err != nil {
+		err = redactAddresses(err, to)
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "mail not sent")
+	}
+
+	return err
 }
+
+// emailAddress matches what looks like an email address in a message: a local part (quoted, or with any character
+// an address may have unquoted, apostrophes included), then a domain.
+var emailAddress = regexp.MustCompile(`(?:"[^"\r\n]*"|[^\s<>"@,;:()\[\]]+)@[^\s<>"'@,;:()\[\]]+`)
+
+// addressRedactedError is an error with the email addresses in its message replaced: SMTP servers quote the
+// recipient in their replies ("550 5.1.1 <jane@example.com>: Recipient address rejected"), and the message reaches
+// the logs and the traces. It unwraps to the original, so that a network error is still told apart.
+type addressRedactedError struct {
+	err error
+	to  string
+}
+
+func (e addressRedactedError) Error() string {
+	message := e.err.Error()
+	// The recipient itself, however it is written, then anything else that looks like an address
+	if e.to != "" {
+		message = strings.ReplaceAll(message, e.to, "[address]")
+	}
+
+	return emailAddress.ReplaceAllString(message, "[address]")
+}
+
+func (e addressRedactedError) Unwrap() error { return e.err }
+
+// redactAddresses is err, with neither the recipient nor any other email address in its message.
+func redactAddresses(err error, to string) error { return addressRedactedError{err: err, to: to} }
 
 // Server is the MailerService.
 type Server struct {
@@ -146,7 +200,17 @@ func (s *Server) SendMail(ctx context.Context, request *mailerv1.SendMailRequest
 		return nil, rpcerr.InvalidArgument(fmt.Sprintf("The %s field is missing or invalid.", invalid))
 	}
 
+	trace.SpanFromContext(ctx).SetAttributes(templateAttribute.String(request.GetTemplate()))
+
+	_, span := tracer.Start(ctx, "render "+request.GetTemplate())
 	rendered, err := s.renderer.Render(request.GetTemplate(), context)
+	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "template not rendered")
+	}
+
+	span.End()
+
 	if err != nil {
 		return nil, err
 	}

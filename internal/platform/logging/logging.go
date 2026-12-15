@@ -1,6 +1,6 @@
 // Package logging sets up the structured logs of every service: one JSON object per line on stdout (or a coloured
 // line per record for a terminal), with the service's name, the host, the process and the id of the request being
-// handled, and with credentials redacted wherever they appear.
+// handled (and its trace and span, when it is traced), and with credentials redacted wherever they appear.
 package logging
 
 import (
@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/lmittmann/tint"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // Levels beyond slog's own, named as the operators know them from LOG_LEVEL.
@@ -141,7 +142,16 @@ func redact(_ []string, attr slog.Attr) slog.Attr {
 	return attr
 }
 
-// contextHandler adds the id of the request being handled, from the context, to every record.
+// Keys of the trace context in log records, as OpenTelemetry names them for logs that are not OTLP (Trace Context in
+// Non-OTLP Log Formats): a log backend links them to the trace in Jaeger, and the other way round.
+const (
+	TraceIDKey    = "trace_id"
+	SpanIDKey     = "span_id"
+	TraceFlagsKey = "trace_flags"
+)
+
+// contextHandler adds the id of the request being handled, and the trace and span it belongs to, from the context,
+// to every record.
 type contextHandler struct {
 	slog.Handler
 }
@@ -149,6 +159,16 @@ type contextHandler struct {
 func (h *contextHandler) Handle(ctx context.Context, record slog.Record) error {
 	if id := RequestID(ctx); id != "" {
 		record.AddAttrs(slog.String("requestId", id))
+	}
+
+	// trace_flags says whether the trace was sampled, that is whether the backend has it: unsampled ids still tie
+	// together the log lines of one request across the services
+	if span := trace.SpanContextFromContext(ctx); span.IsValid() {
+		record.AddAttrs(
+			slog.String(TraceIDKey, span.TraceID().String()),
+			slog.String(SpanIDKey, span.SpanID().String()),
+			slog.String(TraceFlagsKey, span.TraceFlags().String()),
+		)
 	}
 
 	return h.Handler.Handle(ctx, record)

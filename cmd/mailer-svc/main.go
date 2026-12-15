@@ -26,7 +26,9 @@ func main() {
 		logger := config.Logger(mailer.Name)
 
 		app.Run(logger, func(ctx context.Context) error {
-			shutdown, err := telemetry.Setup(ctx, mailer.Name, service.Version)
+			shutdown, err := telemetry.Setup(ctx, telemetry.Options{
+				Service: mailer.Name, Version: service.Version, Environment: string(config.Environment), Logger: logger,
+			})
 			if err != nil {
 				return err
 			}
