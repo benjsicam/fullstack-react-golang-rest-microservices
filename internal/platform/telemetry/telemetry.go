@@ -202,7 +202,8 @@ func samplerName() string {
 		return "parentbased_always_on"
 	}
 
-	if arg := os.Getenv("OTEL_TRACES_SAMPLER_ARG"); arg != "" {
+	// Only the ratio samplers take an argument
+	if arg := os.Getenv("OTEL_TRACES_SAMPLER_ARG"); arg != "" && strings.HasSuffix(name, "traceidratio") {
 		return name + ":" + arg
 	}
 

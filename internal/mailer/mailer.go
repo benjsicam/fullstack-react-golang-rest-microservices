@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"time"
 
 	"github.com/wneessen/go-mail"
@@ -132,12 +133,32 @@ func (s *SMTPSender) Send(ctx context.Context, to string, rendered Rendered) err
 	}
 
 	if err != nil {
+		err = redactAddresses(err)
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "mail not sent")
 	}
 
 	return err
 }
+
+// emailAddress matches what looks like an email address in a message.
+var emailAddress = regexp.MustCompile(`[^\s<>"'@,;:()\[\]]+@[^\s<>"'@,;:()\[\]]+`)
+
+// addressRedactedError is an error with the email addresses in its message replaced: SMTP servers quote the
+// recipient in their replies ("550 5.1.1 <jane@example.com>: Recipient address rejected"), and the message reaches
+// the logs and the traces. It unwraps to the original, so that a network error is still told apart.
+type addressRedactedError struct {
+	err error
+}
+
+func (e addressRedactedError) Error() string {
+	return emailAddress.ReplaceAllString(e.err.Error(), "[address]")
+}
+
+func (e addressRedactedError) Unwrap() error { return e.err }
+
+// redactAddresses is err, with no email address in its message.
+func redactAddresses(err error) error { return addressRedactedError{err: err} }
 
 // Server is the MailerService.
 type Server struct {
