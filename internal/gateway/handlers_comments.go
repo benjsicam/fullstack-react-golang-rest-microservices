@@ -145,41 +145,53 @@ func isCommentVisibleTo(comment *commentsv1.Comment, viewer *usersv1.User) bool 
 	return !comment.GetPostDraft() || (viewer != nil && comment.GetPostAuthorId() == viewer.GetId())
 }
 
-// recheckCommentVisibility hides a new comment, with the other comments of its post, if the post is a draft by now:
-// one unpublished between createComment's look at it and the comment's creation hid its comments before this one
-// existed. A post that cannot be read is taken to be as it was (logged). If hiding fails, the comment is taken back, so
-// that no draft shows it to others, and the error is returned, for the client to retry.
+// recheckCommentVisibility brings a new comment in line with its post, which may have changed between createComment's
+// look at it and the comment's creation: a post unpublished meanwhile hid its comments before this one existed, and a
+// draft published meanwhile showed them. A comment whose post can no longer be read (deleted, or the posts service
+// failing) is taken back, and so is one that cannot be hidden on a draft, and an error is returned, for the client to
+// retry.
 func (g *Gateway) recheckCommentVisibility(ctx context.Context, comment *commentsv1.Comment) error {
-	if comment.GetPostDraft() {
-		return nil
-	}
-
 	post, err := g.clients.Posts.GetPost(ctx, &postsv1.GetPostRequest{Id: comment.GetPostId()})
 	if err != nil {
-		if !isNotFound(err) {
-			g.logger.ErrorContext(ctx, "Failed to check the visibility of a new comment", logging.Err(err))
-		}
+		g.takeBack(ctx, comment)
 
-		return nil
-	}
-
-	if post.GetPost().GetPublished() {
-		return nil
-	}
-
-	comment.PostDraft = true
-
-	if err := g.setCommentsVisibility(ctx, comment.GetPostId(), true, post.GetPost().GetAuthorId()); err != nil {
-		// Even when the client has gone: the comment must not stay visible
-		where := whereJSON(Where{"id": comment.GetId()})
-		if _, deleteErr := g.clients.Comments.DeleteComments(context.WithoutCancel(ctx), &commentsv1.DeleteCommentsRequest{Where: where}); deleteErr != nil {
-			g.logger.ErrorContext(ctx, "Failed to take back a comment on a post that became a draft", logging.Err(deleteErr), slog.String("commentId", comment.GetId()))
+		if isNotFound(err) {
+			return userInputError(MsgPostNotFound)
 		}
 
 		return err
 	}
 
+	draft := !post.GetPost().GetPublished()
+	if comment.GetPostDraft() == draft {
+		return nil
+	}
+
+	if err := g.setCommentsVisibility(ctx, comment.GetPostId(), draft, post.GetPost().GetAuthorId()); err != nil {
+		// Left hidden on a post published meanwhile, the comment is its post author's alone until the post changes
+		// again: logged. Left visible on a draft, it would show the draft to others.
+		if !draft {
+			g.logger.ErrorContext(ctx, "Failed to show a new comment on a post published meanwhile", logging.Err(err), slog.String("commentId", comment.GetId()))
+
+			return nil
+		}
+
+		g.takeBack(ctx, comment)
+
+		return err
+	}
+
+	comment.PostDraft = draft
+
 	return nil
+}
+
+// takeBack deletes a new comment that must not stay, even when the client has gone (logged if that fails too).
+func (g *Gateway) takeBack(ctx context.Context, comment *commentsv1.Comment) {
+	where := whereJSON(Where{"id": comment.GetId()})
+	if _, err := g.clients.Comments.DeleteComments(context.WithoutCancel(ctx), &commentsv1.DeleteCommentsRequest{Where: where}); err != nil {
+		g.logger.ErrorContext(ctx, "Failed to take back a new comment", logging.Err(err), slog.String("commentId", comment.GetId()))
+	}
 }
 
 // findComments is a page of comments, with the request's search, filter, order and expand, within scope (such as a
@@ -266,7 +278,8 @@ func (g *Gateway) createComment(ctx context.Context, input *createCommentInput) 
 		return nil, err
 	}
 
-	// The post may have been unpublished meanwhile, after its comments were hidden but before this one was created
+	// The post may have been unpublished, or published, meanwhile: its comments were hidden or shown before this one
+	// existed
 	if err := g.recheckCommentVisibility(ctx, response.GetComment()); err != nil {
 		return nil, err
 	}

@@ -88,7 +88,8 @@ func isVisibleTo(post *postsv1.Post, viewer *usersv1.User) bool {
 // announce sends a newly published post to the stream of new posts. The post is saved by then, so a failure is
 // logged rather than returned: the client would otherwise retry, and create the post twice.
 func (g *Gateway) announce(ctx context.Context, post *postsv1.Post) {
-	if err := g.bus.Publish(ctx, TopicPostAdded, post); err != nil {
+	// Even when the client has gone: the post is saved, and a retry would not announce it
+	if err := g.bus.Publish(context.WithoutCancel(ctx), TopicPostAdded, post); err != nil {
 		g.logger.ErrorContext(ctx, "Failed to announce a new post", logging.Err(err))
 	}
 }
@@ -301,6 +302,11 @@ func (g *Gateway) updatePost(ctx context.Context, input *updatePostInput) (*post
 		} else {
 			wasPublished = current.GetPost().GetPublished()
 			if err := g.setCommentsVisibility(ctx, input.ID, true, current.GetPost().GetAuthorId()); err != nil {
+				// Some may have been hidden by then: shown again, as the post stays published
+				if wasPublished {
+					g.showCommentsAgain(ctx, input.ID, current.GetPost().GetAuthorId())
+				}
+
 				return nil, err
 			}
 		}
@@ -327,9 +333,7 @@ func (g *Gateway) updatePost(ctx context.Context, input *updatePostInput) (*post
 		if err != nil {
 			// The post stays as it was: so do its comments, if it was published
 			if unpublishing && wasPublished {
-				if restoreErr := g.setCommentsVisibility(context.WithoutCancel(ctx), input.ID, false, requestUser(ctx).GetId()); restoreErr != nil {
-					g.logger.ErrorContext(ctx, "Failed to show the comments of a post again", logging.Err(restoreErr))
-				}
+				g.showCommentsAgain(ctx, input.ID, requestUser(ctx).GetId())
 			}
 
 			return nil, err
@@ -370,6 +374,14 @@ func (g *Gateway) updatePost(ctx context.Context, input *updatePostInput) (*post
 	}
 
 	return &postOutput{Body: post}, nil
+}
+
+// showCommentsAgain shows again the comments of a post that stays published, even when the client has gone (logged if
+// that fails).
+func (g *Gateway) showCommentsAgain(ctx context.Context, postID, authorID string) {
+	if err := g.setCommentsVisibility(context.WithoutCancel(ctx), postID, false, authorID); err != nil {
+		g.logger.ErrorContext(ctx, "Failed to show again the comments of a post that stayed published", logging.Err(err), slog.String("postId", postID))
+	}
 }
 
 // setCommentsVisibility records on the comments of a post whether it is a draft, and its author: the comments of a
