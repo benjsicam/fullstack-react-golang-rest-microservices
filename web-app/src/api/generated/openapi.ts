@@ -759,6 +759,7 @@ export interface components {
         };
         ResetPasswordInput: {
             confirmPassword: string;
+            /** @description 8 characters to 72 bytes */
             newPassword: string;
             /** @description The token of the password reset link */
             token: string;
@@ -772,6 +773,7 @@ export interface components {
             /** Format: email */
             email: string;
             name: string;
+            /** @description 8 characters to 72 bytes */
             password: string;
         };
         /** @enum {string} */
@@ -801,6 +803,7 @@ export interface components {
         UpdatePasswordInput: {
             confirmPassword: string;
             currentPassword: string;
+            /** @description 8 characters to 72 bytes */
             newPassword: string;
         };
         UpdatePostInput: {
