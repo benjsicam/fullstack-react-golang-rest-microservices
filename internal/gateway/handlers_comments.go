@@ -16,13 +16,13 @@ import (
 
 // CreateCommentInput is a new comment.
 type CreateCommentInput struct {
-	Text   string `json:"text"`
+	Text   string `json:"text" minLength:"1" maxLength:"2000"`
 	PostID string `json:"postId" format:"uuid" doc:"The post to comment on"`
 }
 
 // UpdateCommentInput is the fields of a comment to change.
 type UpdateCommentInput struct {
-	Text *string `json:"text,omitempty"`
+	Text *string `json:"text,omitempty" minLength:"1" maxLength:"2000"`
 }
 
 // CommentsParams are the parameters of the comment lists.

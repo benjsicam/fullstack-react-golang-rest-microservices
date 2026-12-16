@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -16,15 +17,15 @@ import (
 
 // CreatePostInput is a new post.
 type CreatePostInput struct {
-	Title     string `json:"title"`
-	Body      string `json:"body"`
+	Title     string `json:"title" minLength:"1" maxLength:"200"`
+	Body      string `json:"body" maxLength:"20000"`
 	Published bool   `json:"published"`
 }
 
 // UpdatePostInput is the fields of a post to change.
 type UpdatePostInput struct {
-	Title     *string `json:"title,omitempty"`
-	Body      *string `json:"body,omitempty"`
+	Title     *string `json:"title,omitempty" minLength:"1" maxLength:"200"`
+	Body      *string `json:"body,omitempty" maxLength:"20000"`
 	Published *bool   `json:"published,omitempty"`
 }
 
@@ -387,6 +388,12 @@ func (g *Gateway) deletePost(ctx context.Context, input *IDParam) (*struct{}, er
 
 	if response.GetCount() == 0 {
 		return nil, notFoundError()
+	}
+
+	// Its comments go with it. The post is gone by then: a failure here is logged, not answered as one that the client
+	// would retry and that would then find no post
+	if _, err := g.clients.Comments.DeleteComments(ctx, &commentsv1.DeleteCommentsRequest{Where: whereJSON(Where{"postId": input.ID})}); err != nil {
+		g.logger.ErrorContext(ctx, "Failed to delete the comments of a deleted post", logging.Err(err), slog.String("postId", input.ID))
 	}
 
 	return &struct{}{}, nil
