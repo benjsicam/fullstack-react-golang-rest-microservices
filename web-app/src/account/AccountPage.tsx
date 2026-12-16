@@ -13,7 +13,7 @@ import { Field } from '../ui/Field'
 import { useDocumentTitle } from '../ui/use-document-title'
 import { useForm } from '../ui/use-form'
 import * as account from './account.api'
-import { AGE_MAX, EMAIL_MAX_LENGTH, NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH } from '../app/limits.constants'
+import { AGE_MAX, EMAIL_MAX_LENGTH, NAME_MAX_LENGTH } from '../app/limits.constants'
 
 const AccountSection = ({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) => {
   const headingId = useId()
@@ -100,16 +100,7 @@ const PasswordForm = () => {
   return (
     <form className="form" onSubmit={submit}>
       <Field label="Current password" type="password" autoComplete="current-password" required {...field('currentPassword')} />
-      <Field
-        label="New password"
-        type="password"
-        autoComplete="new-password"
-        minLength={PASSWORD_MIN_LENGTH}
-        maxLength={PASSWORD_MAX_LENGTH}
-        required
-        hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
-        {...field('newPassword')}
-      />
+      <Field label="New password" type="password" autoComplete="new-password" minLength={PASSWORD_MIN_LENGTH} required hint={`At least ${PASSWORD_MIN_LENGTH} characters.`} {...field('newPassword')} />
       <Field
         label="Confirm new password"
         type="password"

@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -146,23 +147,39 @@ func isCommentVisibleTo(comment *commentsv1.Comment, viewer *usersv1.User) bool 
 
 // recheckCommentVisibility hides a new comment, with the other comments of its post, if the post is a draft by now:
 // one unpublished between createComment's look at it and the comment's creation hid its comments before this one
-// existed. Logged if it fails.
-func (g *Gateway) recheckCommentVisibility(ctx context.Context, comment *commentsv1.Comment) {
+// existed. A post that cannot be read is taken to be as it was (logged). If hiding fails, the comment is taken back, so
+// that no draft shows it to others, and the error is returned, for the client to retry.
+func (g *Gateway) recheckCommentVisibility(ctx context.Context, comment *commentsv1.Comment) error {
 	if comment.GetPostDraft() {
-		return
+		return nil
 	}
 
 	post, err := g.clients.Posts.GetPost(ctx, &postsv1.GetPostRequest{Id: comment.GetPostId()})
-	if err == nil && !post.GetPost().GetPublished() {
-		err = g.setCommentsVisibility(ctx, comment.GetPostId(), true, post.GetPost().GetAuthorId())
-		if err == nil {
-			comment.PostDraft = true
+	if err != nil {
+		if !isNotFound(err) {
+			g.logger.ErrorContext(ctx, "Failed to check the visibility of a new comment", logging.Err(err))
 		}
+
+		return nil
 	}
 
-	if err != nil && !isNotFound(err) {
-		g.logger.ErrorContext(ctx, "Failed to check the visibility of a new comment", logging.Err(err))
+	if post.GetPost().GetPublished() {
+		return nil
 	}
+
+	comment.PostDraft = true
+
+	if err := g.setCommentsVisibility(ctx, comment.GetPostId(), true, post.GetPost().GetAuthorId()); err != nil {
+		// Even when the client has gone: the comment must not stay visible
+		where := whereJSON(Where{"id": comment.GetId()})
+		if _, deleteErr := g.clients.Comments.DeleteComments(context.WithoutCancel(ctx), &commentsv1.DeleteCommentsRequest{Where: where}); deleteErr != nil {
+			g.logger.ErrorContext(ctx, "Failed to take back a comment on a post that became a draft", logging.Err(deleteErr), slog.String("commentId", comment.GetId()))
+		}
+
+		return err
+	}
+
+	return nil
 }
 
 // findComments is a page of comments, with the request's search, filter, order and expand, within scope (such as a
@@ -250,7 +267,9 @@ func (g *Gateway) createComment(ctx context.Context, input *createCommentInput) 
 	}
 
 	// The post may have been unpublished meanwhile, after its comments were hidden but before this one was created
-	g.recheckCommentVisibility(ctx, response.GetComment())
+	if err := g.recheckCommentVisibility(ctx, response.GetComment()); err != nil {
+		return nil, err
+	}
 
 	// The comment is saved by then: a failure to announce it is logged, so that a retry does not post it twice
 	if err := g.bus.Publish(ctx, TopicCommentAdded, response.GetComment()); err != nil {
