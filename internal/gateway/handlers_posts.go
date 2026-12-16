@@ -402,9 +402,10 @@ func (g *Gateway) deletePost(ctx context.Context, input *IDParam) (*struct{}, er
 		return nil, notFoundError()
 	}
 
-	// Its comments go with it. The post is gone by then: a failure here is logged, not answered as one that the client
-	// would retry and that would then find no post
-	if _, err := g.clients.Comments.DeleteComments(ctx, &commentsv1.DeleteCommentsRequest{Where: whereJSON(Where{"postId": input.ID})}); err != nil {
+	// Its comments go with it, even when the client has gone. The post is gone by then: a failure here is logged, not
+	// answered as one that the client would retry and that would then find no post
+	where := whereJSON(Where{"postId": input.ID})
+	if _, err := g.clients.Comments.DeleteComments(context.WithoutCancel(ctx), &commentsv1.DeleteCommentsRequest{Where: where}); err != nil {
 		g.logger.ErrorContext(ctx, "Failed to delete the comments of a deleted post", logging.Err(err), slog.String("postId", input.ID))
 	}
 

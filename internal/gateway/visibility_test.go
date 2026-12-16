@@ -23,6 +23,16 @@ type visibilityPosts struct {
 	updated   *postsv1.Post
 	updateErr error
 	calls     *[]string
+	// deleted runs once a post is deleted, as when the client goes away then
+	deleted func()
+}
+
+func (f *visibilityPosts) DeletePosts(context.Context, *postsv1.DeletePostsRequest, ...grpc.CallOption) (*postsv1.DeletePostsResponse, error) {
+	if f.deleted != nil {
+		f.deleted()
+	}
+
+	return &postsv1.DeletePostsResponse{Count: 1}, nil
 }
 
 func (f *visibilityPosts) CountPosts(context.Context, *postsv1.CountPostsRequest, ...grpc.CallOption) (*postsv1.CountPostsResponse, error) {
@@ -56,7 +66,11 @@ func (f *visibilityComments) SetPostVisibility(_ context.Context, in *commentsv1
 	return &commentsv1.SetPostVisibilityResponse{}, f.visibilityErr
 }
 
-func (f *visibilityComments) DeleteComments(_ context.Context, in *commentsv1.DeleteCommentsRequest, _ ...grpc.CallOption) (*commentsv1.DeleteCommentsResponse, error) {
+func (f *visibilityComments) DeleteComments(ctx context.Context, in *commentsv1.DeleteCommentsRequest, _ ...grpc.CallOption) (*commentsv1.DeleteCommentsResponse, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, status.FromContextError(err).Err()
+	}
+
 	f.calls = append(f.calls, "delete "+in.GetWhere())
 
 	return &commentsv1.DeleteCommentsResponse{Count: 1}, nil
@@ -171,4 +185,15 @@ func TestUpdatePostHidesTheCommentsAgainOnceThePostIsADraft(t *testing.T) {
 
 	require.NoError(t, unpublish(t, g))
 	assert.Equal(t, []string{"hide", "update", "hide"}, comments.calls)
+}
+
+func TestDeletePostDeletesItsCommentsEvenWhenTheClientHasGone(t *testing.T) {
+	g, comments := newVisibilityGateway(t, nil, nil, nil)
+	ctx, leave := context.WithCancel(context.WithValue(t.Context(), userKey{}, &usersv1.User{Id: "u1"}))
+	g.clients.Posts.(*visibilityPosts).deleted = leave
+
+	_, err := g.deletePost(ctx, &IDParam{ID: "p1"})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"delete " + whereJSON(Where{"postId": "p1"})}, comments.calls)
 }

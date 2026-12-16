@@ -167,10 +167,11 @@ func (g *Gateway) deleteAccount(ctx context.Context, _ *struct{}) (*struct{}, er
 		return nil, err
 	}
 
-	// The account is gone by then: its sessions are revoked, and the cookies cleared, whatever happens
+	// The account is gone by then: its sessions are revoked, and the cookies cleared, whatever happens, even when the
+	// client has gone
 	clearAuthCookies(exchangeOf(ctx).writer, g.config.Environment.IsProduction())
 
-	if err := g.auth.RevokeSessions(ctx, user.GetId()); err != nil {
+	if err := g.auth.RevokeSessions(context.WithoutCancel(ctx), user.GetId()); err != nil {
 		g.logger.ErrorContext(ctx, "Failed to revoke the sessions of a deleted account", logging.Err(err))
 	}
 
