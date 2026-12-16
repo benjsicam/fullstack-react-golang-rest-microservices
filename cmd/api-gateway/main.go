@@ -17,7 +17,6 @@ import (
 	"os"
 	"time"
 
-	"github.com/redis/go-redis/extra/redisotel/v9"
 	"github.com/redis/go-redis/v9"
 	"github.com/redis/go-redis/v9/maintnotifications"
 	"google.golang.org/grpc"
@@ -87,8 +86,7 @@ func run(ctx context.Context, config gateway.Config, logger *slog.Logger) error 
 
 	defer func() { _ = client.Close() }()
 
-	// Spans name the command, without its arguments: they hold refresh sessions and password reset tokens
-	if err := redisotel.InstrumentTracing(client, redisotel.WithDBStatement(false)); err != nil {
+	if err := telemetry.InstrumentRedis(client); err != nil {
 		return err
 	}
 
